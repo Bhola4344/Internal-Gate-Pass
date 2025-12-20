@@ -309,4 +309,35 @@ th {
     max-width: 95%;
     margin: auto;
   }
+
+}
+/* 🔹 Mobile Header Fix */
+@media (max-width: 576px) {
+
+    .header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+    }
+
+    .header > div:last-child {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    #welcomeUser {
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    .header button {
+        padding: 4px 10px;
+        font-size: 12px;
+    }
+
+    .header img {
+        height: 50px !important;
+    }
 }
