@@ -1,7 +1,7 @@
 {
     "name": "Internal Gate Pass",
     "short_name": "IGP",
-    "start_url": "https://superb-lamington-b4449e.netlify.app/",
+    "start_url": "https://bhola4344.github.io/",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#1e73ff",
@@ -17,4 +17,5 @@
             "type": "image/png"
         }
     ]
+
 }
