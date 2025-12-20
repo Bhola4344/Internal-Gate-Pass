@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User Role - Internal Gate Pass</title>
+  <!-- Browser Tab Icon -->
+  <link rel="icon" type="image/png" href="logo.jpg">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="style-gate-pass-form.css">
+</head>
+
+<body class="bg-light p-3">
+  <div class="container-fluid bg-white p-4 shadow rounded-3">
+    <header class="header d-flex align-items-center justify-content-between mb-2">
+      <div class="d-flex align-items-center gap-3">
+        <img src="logo.jpg" alt="Logo" class="logo" style="width:auto; height:75px;">
+        <div class="title">Balaji Action Buildwell Pvt. Ltd.<br><small style="font-weight:200;">Internal Gate
+            Pass</small></div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <span id="welcomeUser" class="fw-bold" style="color:#0F3C73;"></span>
+        <button class="btn btn-outline-danger btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- Top Details Card -->
+    <div class="card border shadow-sm mb-3">
+      <div class="card-body p-3">
+
+        <div class="row g-3">
+          <!-- GP Type -->
+          <div class="col-12 col-md-2">
+            <div class="input-group">
+              <span class="input-group-text">🚛</span>
+              <select id="gatePassType" class="form-select">
+                <option value="">GP Type</option>
+                <option value="NRGP">NRGP</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- From -->
+          <div class="col-12 col-md-2">
+            <div class="input-group">
+              <span class="input-group-text">📍</span>
+              <select id="fromLocation" class="form-select">
+                <option value="">From Location</option>
+                <option>C-34A</option>
+                <option>C-34</option>
+                <option>C-3</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- To -->
+          <div class="col-12 col-md-2">
+            <div class="input-group">
+              <span class="input-group-text">➡️</span>
+              <select id="toLocation" class="form-select">
+                <option value="">To Location</option>
+                <option>C-34A</option>
+                <option>C-34</option>
+                <option>C-3</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Department -->
+          <div class="col-12 col-md-2">
+            <div class="input-group">
+              <span class="input-group-text">🏢</span>
+              <select id="department" class="form-select">
+                <option value="">Department</option>
+                <option value="Store">Store</option>
+                <option value="Mechanical">Mechanical</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Civil">Civil</option>
+                <option value="Civil">Production</option>
+                <option value="Civil">Dispatch</option>
+                <option value="Civil">Billing</option>
+                <option value="Civil">Security</option>
+                <option value="Civil">Plantaion</option>
+                <option value="Civil">HR</option>
+                <option value="Civil">Account</option>
+                <option value="Civil">Admin</option>
+                <option value="Civil">Others</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Received By -->
+          <div class="col-12 col-md-2">
+            <div class="input-group">
+              <span class="input-group-text">👤</span>
+              <input type="text" class="form-control" id="receivedBy" placeholder="Received By">
+            </div>
+          </div>
+
+          <!-- Purpose -->
+          <div class="col-12 col-md-2">
+            <div class="input-group">
+              <span class="input-group-text">📝</span>
+              <select id="purpose" class="form-select">
+                <option value="">Purpose</option>
+                <option value="Issuing">Issuing</option>
+                <option value="Transfer">Transfer</option>
+                <option value="Stacking">Stacking</option>
+                <option value="Shifting">Shifting</option>
+                <option value="Production">Production</option>
+                <option value="Repair">Repair</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Scrap">Scrap</option>
+                <option value="Return">Return</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- Items Table -->
+    <div class="row mt-3">
+      <h6 class="ms-2">Item Details</h6>
+      <div class="table-responsive mt-1">
+        <table class="table table-bordered table-striped" id="itemsTable">
+          <thead>
+            <tr>
+              <th>S.N</th>
+              <th>Item Description</th>
+              <th>Qty</th>
+              <th>UOM</th>
+              <th>Remark</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="sn">1</td>
+              <td><input type="text" class="form-control desc capitalize-dash" placeholder="Item Description"></td>
+              <td><input type="number" class="form-control qty" placeholder="Qty"></td>
+              <td>
+                <select class="form-select uom">
+                  <option value="Nos">Nos</option>
+                  <option value="Kg">Kg</option>
+                  <option value="Pair">Pair</option>
+                  <option value="Kg">Box</option>
+                </select>
+              </td>
+              <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
+              <td><button class="btn btn-danger btn-sm btn-custom deleteRow">Delete</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-2">
+      <button class="btn btn-secondary btn-sm btn-custom" id="addItem">Add Item</button>
+      <button class="btn btn-success btn-custom" id="saveBtn">Save Entry</button>
+    </div>
+
+    <!-- Saved Records Table -->
+    <div class="d-flex justify-content-between align-items-center mt-3">
+      <h6 class="mb-0 ms-2">Gate Pass Records</h6>
+      <a href="reports.html" class="view-report-link me-2" style="text-decoration:none;">Reports</a>
+    </div>
+
+    <div class="mt-1 saved-table-wrapper">
+      <table class="table table-bordered table-striped" id="savedTable">
+        <thead>
+          <tr>
+            <th>GP No</th>
+            <th>GP Type</th>
+            <th>From Loc</th>
+            <th>To Loc</th>
+            <th>Material Descriptions</th>
+            <th>Raised By</th>
+            <th>Received By</th>
+            <th>Purpose</th>
+            <th>Department</th>
+            <th>GP Date</th>
+            <th>Approval</th>
+            <th>Approved By</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+  </div>
+  <!-- Toast -->
+  <div class="position-fixed top-0 end-0 p-3" style="z-index: 11">
+    <div id="liveToast" class="toast align-items-center border-0" role="alert">
+      <div class="d-flex">
+        <div class="toast-body" id="toastMessage"></div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+          aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+  <!-- Material Modal -->
+  <div class="modal fade" id="materialModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable custom-material-modal">
+      <div class="modal-content border-0 rounded-4 shadow-lg">
+
+        <!-- HEADER -->
+        <div class="modal-header rounded-top-4" style="background:linear-gradient(135deg,#0F3C73,#1e40af)">
+          <div class="text-white">
+            <h5 class="modal-title fw-bold mb-0" id="materialModalLabel">
+              📦 Material Details
+            </h5>
+            <small class="opacity-75">Gate Pass Item List</small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+
+        <!-- BODY -->
+        <div class="modal-body p-0 bg-light">
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 material-table">
+              <thead>
+                <tr>
+                  <th style="width:60px">S.n</th>
+                  <th>Material Description</th>
+                  <th style="width:110px" class="text-center">Qty</th>
+                  <th style="width:110px" class="text-center">Unit</th>
+                  <th style="width:320px">Remark</th>
+                </tr>
+              </thead>
+              <tbody id="materialModalTableBody"></tbody>
+            </table>
+          </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="modal-footer bg-white rounded-bottom-4">
+          <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+            Close
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwTmHm-B6ESXKd9CLenl8OeuV8CVWD94HFtk9rqT8yDXqv4V1wH2LHyNz248fx1X5PmYw/exec";
+
+    let lastGPNumber = 0;
+
+    // Toast setup
+    const toastEl = document.createElement("div");
+    toastEl.className = "position-fixed bottom-0 end-0 p-3";
+    toastEl.style.zIndex = 11;
+    toastEl.innerHTML = `
+  <div id="liveToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body" id="toastMessage"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+`;
+    document.body.appendChild(toastEl);
+    const toastMessage = document.getElementById("toastMessage");
+    const toast = new bootstrap.Toast(document.getElementById("liveToast"));
+
+    // Update Serial Numbers
+    function updateSerialNumbers() {
+      document.querySelectorAll("#itemsTable tbody tr").forEach((tr, i) => {
+        tr.querySelector(".sn").innerText = i + 1;
+      });
+    }
+
+    // Add Item Row
+    document.getElementById("addItem").addEventListener("click", () => {
+      const tbody = document.querySelector("#itemsTable tbody");
+      const row = document.createElement("tr");
+      row.innerHTML = `
+    <td class="sn"></td>
+    <td><input type="text" class="form-control desc capitalize-dash" placeholder="Item Description"></td>
+    <td><input type="number" class="form-control qty" placeholder="Qty"></td>
+    <td>
+                <select class="form-select uom">
+                  <option value="Nos">Nos</option>
+                  <option value="Pcs">Pcs</option>
+                  <option value="Pair">Pair</option>
+                  <option value="Kg">Kg</option>
+                </select>
+    </td>
+    <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
+    <td><button class="btn btn-danger btn-sm btn-custom deleteRow">Delete</button></td>
+  `;
+      tbody.appendChild(row);
+      updateSerialNumbers();
+    });
+
+    // Delete Row
+    document.addEventListener("click", e => {
+      if (e.target.classList.contains("deleteRow")) {
+        const rows = document.querySelectorAll("#itemsTable tbody tr");
+        if (rows.length > 1) e.target.closest("tr").remove();
+        updateSerialNumbers();
+      }
+    });
+
+    // Save Entry with validation
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const gpType = document.getElementById("gatePassType").value;
+      const fromLoc = document.getElementById("fromLocation").value;
+      const toLoc = document.getElementById("toLocation").value;
+      const dept = document.getElementById("department").value;
+      const receivedBy = document.getElementById("receivedBy").value;
+      const purpose = document.getElementById("purpose").value;
+
+      // TOP FIELDS VALIDATION
+      const mainFields = [
+        { value: gpType, name: "GP Type" },
+        { value: fromLoc, name: "From Location" },
+        { value: toLoc, name: "To Location" },
+        { value: dept, name: "Department" },
+        { value: receivedBy, name: "Received By" },
+        { value: purpose, name: "Purpose" },
+      ];
+
+      for (let f of mainFields) {
+        if (!f.value) {
+          showToast(f.name + " is required!", "danger"); // 🔴 RED toast
+          return;
+        }
+      }
+
+      if (fromLoc === toLoc) {
+        showToast("From Location and To Location can't be same!", "warning"); // 🟡 YELLOW toast
+        return;
+      }
+
+      // ITEMS TABLE VALIDATION
+      const rows = document.querySelectorAll("#itemsTable tbody tr");
+      const allData = [];
+
+      for (let i = 0; i < rows.length; i++) {
+        const desc = rows[i].querySelector(".desc").value;
+        const qty = rows[i].querySelector(".qty").value;
+        const uom = rows[i].querySelector(".uom").value;
+        const remark = rows[i].querySelector(".remark").value;
+
+        if (!desc || !qty || !uom) {
+          let msg = `Item ${i + 1} missing `;
+          if (!desc) msg += "Description ";
+          if (!qty) msg += "Qty ";
+          if (!uom) msg += "UOM";
+
+          showToast(msg.trim(), "danger"); // 🔴 RED toast
+          return;
+        }
+
+        allData.push({
+          gpType,
+          fromLocation: fromLoc,
+          toLocation: toLoc,
+          department: dept,
+          raisedBy: sessionStorage.getItem("userName") || dept,
+          receivedBy,
+          purpose,
+          approval: "Pending",
+          approvedBy: "-",
+          description: desc,
+          qty,
+          uom,
+          remark
+        });
+      }
+
+      // SEND TO GOOGLE SHEET
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(allData)
+      })
+        .then(() => {
+          showToast("Saved Successfully!", "success");
+          btn.disabled = false;
+          btn.textContent = "Save Entry";
+
+          // RESET ALL FIELDS
+          clearMainFields();
+          clearItemRows();
+          refreshSavedTable();
+        })
+
+        .catch(err => {
+          toastMessage.innerText = "Error: " + err;
+          toast.show();
+          btn.disabled = false;
+          btn.textContent = "Save Entry";
+        });
+    });
+
+    // GET (fetch) saved entries
+    fetch(API_URL + "?fetch=true")
+      .then(res => res.text())
+      .then(txt => {
+        let data = JSON.parse(txt);
+        const tbody = document.querySelector("#savedTable tbody");
+        tbody.innerHTML = "";
+
+        data.forEach(row => {
+
+          if (row.approval === "Approved") return; // 👈 yahi main fix
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+    <td>${row.gpNo}</td>
+    <td>${row.gpType}</td>
+    <td>${row.fromLocation}</td>
+    <td>${row.toLocation}</td>
+    <td>
+  <a href="#" class="view-material" data-material="${row.materials}">
+    VIEW MATERIAL DESC - ${row.materials ? row.materials.split("\n").filter(r => r.trim() !== "").length : 0}
+  </a>
+</td>
+
+    <td>${row.raisedBy}</td>
+    <td>${row.receivedBy}</td>
+    <td>${row.purpose}</td>
+    <td>${row.department}</td>
+    <td>${formatDate(row.gpDate)}</td>
+    <td>
+      <select class="form-select form-select-sm approval-dropdown" onchange="updateApprovalColor(this)">
+        <option value="Pending" ${row.approval === "Pending" ? "selected" : ""}>Pending</option>
+        <option value="Approved" ${row.approval === "Approved" ? "selected" : ""}>Approved</option>
+        <option value="Cancelled" ${row.approval === "Cancelled" ? "selected" : ""}>Cancel</option>
+      </select>
+    </td>
+    <td>${row.approvedBy}</td>
+    <td><button class="btn btn-success btn-sm px-3 py-2">Save</button></td>
+  `;
+          tbody.appendChild(tr);
+        });
+        showNoDataIfEmpty(tbody);
+      })
+      .catch(err => console.error("Fetch error:", err));
+
+    // Material modal view
+    document.addEventListener("click", function (e) {
+      if (e.target.classList.contains("view-material")) {
+        e.preventDefault();
+        const materialData = e.target.getAttribute("data-material");
+        const gpNo = e.target.closest("tr").querySelector("td").innerText;
+        document.getElementById("materialModalLabel").innerText = `📦 Material Descriptions - ${gpNo}`;
+        const rows = materialData.split("\n").filter(r => r.trim() !== "");
+        const tbody = document.getElementById("materialModalTableBody");
+        tbody.innerHTML = "";
+        rows.forEach((row, index) => {
+          const parts = row.split(" | ");
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+        <td>${index + 1}</td>
+        <td>${parts[0] || ""}</td>
+        <td>${parts[1] || ""}</td>
+        <td>${parts[2] || ""}</td>
+        <td>${parts[3] || ""}</td>
+      `;
+          tbody.appendChild(tr);
+        });
+        const modal = new bootstrap.Modal(document.getElementById("materialModal"));
+        modal.show();
+      }
+    });
+    function clearMainFields() {
+      document.getElementById("gatePassType").value = "";
+      document.getElementById("fromLocation").value = "";
+      document.getElementById("toLocation").value = "";
+      document.getElementById("department").value = "";
+      document.getElementById("receivedBy").value = "";
+      document.getElementById("purpose").value = "";
+    }
+    function clearItemRows() {
+      const tbody = document.querySelector("#itemsTable tbody");
+      tbody.innerHTML = `
+    <tr>
+      <td class="sn">1</td>
+      <td><input type="text" class="form-control desc capitalize-dash" placeholder="Item Description"></td>
+    <td><input type="number" class="form-control qty" placeholder="Qty"></td>
+    <td>
+                <select class="form-select uom">
+                  <option value="Nos">Nos</option>
+                  <option value="Kg">Kg</option>
+                  <option value="Pair">Pair</option>
+                  <option value="Pair">Box</option>
+                </select>
+              </td>
+    <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
+      <td><button class="btn btn-danger btn-sm btn-custom deleteRow">Delete</button></td>
+    </tr>`;
+    }
+    function refreshSavedTable() {
+      fetch(API_URL + "?fetch=true")
+        .then(res => res.text())
+        .then(txt => {
+          let data = JSON.parse(txt);
+          const tbody = document.querySelector("#savedTable tbody");
+          tbody.innerHTML = "";
+
+          data.forEach(row => {
+
+            if (row.approval === "Approved") return; // 👈 yahi main fix
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+    <td>${row.gpNo}</td>
+    <td>${row.gpType}</td>
+    <td>${row.fromLocation}</td>
+    <td>${row.toLocation}</td>
+    <td>
+  <a href="#" class="view-material" data-material="${row.materials}">
+    VIEW DESCRIPTION - ${row.materials ? row.materials.split("\n").filter(r => r.trim() !== "").length : 0}
+  </a>
+</td>
+
+    <td>${row.raisedBy}</td>
+    <td>${row.receivedBy}</td>
+    <td>${row.purpose}</td>
+    <td>${row.department}</td>
+    <td>${formatDate(row.gpDate)}</td>
+    <td>
+      <select class="form-select form-select-sm approval-dropdown" onchange="updateApprovalColor(this)">
+        <option value="Pending" ${row.approval === "Pending" ? "selected" : ""}>Pending</option>
+        <option value="Approved" ${row.approval === "Approved" ? "selected" : ""}>Approved</option>
+        <option value="Cancelled" ${row.approval === "Cancelled" ? "selected" : ""}>Cancel</option>
+      </select>
+    </td>
+    <td>${row.approvedBy}</td>
+    <td><button class="btn btn-success btn-sm px-3 py-2">Save</button></td>
+  `;
+            tbody.appendChild(tr);
+          });
+          showNoDataIfEmpty(tbody);
+        });
+    }
+    document.addEventListener("input", function (e) {
+      if (e.target.classList.contains("capitalize-text")) {
+        e.target.value = e.target.value
+          .toLowerCase()
+          .replace(/\b\w/g, function (char) {
+            return char.toUpperCase();
+          });
+      }
+    });
+
+
+
+    document.addEventListener("input", function (e) {
+      if (e.target.classList.contains("capitalize-dash")) {
+        let value = e.target.value;
+
+        value = value
+          .toLowerCase()
+          .replace(/[\s-]+/g, "-")      // space ya dash → single dash
+          .replace(/\b\w/g, char => char.toUpperCase());
+
+        e.target.value = value;
+      }
+    });
+    function updateApprovalColor(select) {
+      const row = select.closest("tr");
+      const approvedByCell = row.querySelectorAll("td")[11]; // Approved By column
+      const userName = sessionStorage.getItem("userName") || "Admin";
+
+      if (select.value === "Pending") {
+        select.style.backgroundColor = "#facc15"; // yellow
+        select.style.color = "#000";
+        select.style.borderColor = "#eab308";
+        approvedByCell.innerText = "-";
+      }
+
+      if (select.value === "Approved") {
+        select.style.backgroundColor = "#22c55e"; // green
+        select.style.color = "#fff";
+        select.style.borderColor = "#16a34a";
+        approvedByCell.innerText = userName;
+      }
+
+      if (select.value === "Cancelled") {
+        select.style.backgroundColor = "#ef4444"; // red
+        select.style.color = "#fff";
+        approvedByCell.innerText = userName;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const userName = sessionStorage.getItem("userName") || "Guest";
+      document.getElementById("welcomeUser").innerText = "Welcome: " + userName;
+    });
+    if (!sessionStorage.getItem('loggedIn')) {
+      window.location.href = 'index.html';
+    }
+
+    // Logout function
+    function logout() {
+      sessionStorage.removeItem('loggedIn');
+      window.location.href = 'index.html';
+    }
+    document.addEventListener("click", function (e) {
+      if (e.target.classList.contains("btn-success")) {
+        const canApprove = sessionStorage.getItem("canApprove");
+        if (canApprove !== "YES") {
+          showToast("You are not authorized!", "warning");
+          return; // Approval block
+        }
+
+        const row = e.target.closest("tr");
+        const gpNo = row.children[0].innerText;
+        const approval = row.querySelector(".approval-dropdown").value;
+        const approvedBy = row.children[11].innerText;
+
+        // 🔴 CANCEL CASE
+        if (approval === "Cancelled") {
+
+          const confirmCancel = confirm(
+            `Are you sure you want to CANCEL this Gate Pass?\n\nGP No: ${gpNo}`
+          );
+          if (!confirmCancel) return;
+
+          e.target.disabled = true;
+          e.target.innerText = "Cancelling...";
+
+          fetch(API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "deleteGP",
+              gpNo: gpNo
+            })
+          })
+            .then(() => {
+              showToast("Gate Pass Cancelled & Deleted Successfully!", "success"); // 🟢 green
+              row.remove(); // table se hatao
+            })
+            .catch(() => {
+              showToast("Cancel failed. Please try again!", "danger"); // 🔴 red
+              e.target.disabled = false;
+              e.target.innerText = "Save";
+            });
+
+          return;
+        }
+
+        e.target.innerText = "Saving...";
+
+        fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "updateApproval",
+            gpNo: gpNo,
+            approval: approval,
+            approvedBy: approvedBy
+          })
+        })
+          .then(() => {
+            showToast("Saved Successfully!", "success");
+            e.target.innerText = "Save";
+          })
+          .catch(() => {
+            showToast("Update Failed!", "danger");
+            e.target.disabled = false;
+            e.target.innerText = "Save";
+          });
+      }
+    });
+
+    function showNoDataIfEmpty(tbody) {
+      if (tbody.children.length === 0) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+      <td colspan="13" class="text-center fw-bold text-muted py-2">
+        No Data Found
+      </td>
+    `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function formatDate(dateString) {
+      // Agar dateString "2025-12-14" ya koi ISO format me hai
+      const d = new Date(dateString);
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0'); // Month 0-based hota hai
+      const year = d.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function showToast(message, type = "danger") {
+      const toastEl = document.getElementById("liveToast");
+
+      toastEl.classList.remove(
+        "text-bg-danger",
+        "text-bg-success",
+        "text-bg-warning"
+      );
+
+      if (type === "success") toastEl.classList.add("text-bg-success");
+      if (type === "danger") toastEl.classList.add("text-bg-danger");
+      if (type === "warning") toastEl.classList.add("text-bg-warning");
+
+      toastMessage.innerText = message;
+      toast.show();
+    }
+
+  </script>
+</body>
+
+</html>

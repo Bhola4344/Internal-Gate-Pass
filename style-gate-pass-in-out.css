@@ -1,0 +1,312 @@
+body {
+  background: #f1f5f9;
+}
+
+.header {
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 10px;
+}
+
+.view-material {
+  color: #0F3C73;
+  font-weight: 600;
+  position: relative;
+  text-decoration: none;
+  transition: color 0.3s, transform 0.2s;
+  cursor: pointer;
+  /* 👈 YE LINE ADD KARO */
+}
+
+
+.view-material::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 2px;
+  background: #16a34a;
+  bottom: 0;
+  left: 0;
+  transition: width 0.3s ease;
+}
+
+.view-material:hover::after {
+  width: 100%;
+}
+
+.saved-table-wrapper {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
+  overflow-x: auto;
+}
+
+#savedTable {
+  font-size: .85rem;
+  min-width: 900px;
+}
+
+#savedTable thead th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  z-index: 10;
+}
+
+#savedTable tbody tr:hover {
+  background: #f1f5f9;
+}
+
+/* Logout Button (Danger Style) */
+.btn-danger {
+  background: linear-gradient(135deg, #B91C1C, #EF4444) !important;
+  color: #fff;
+  border: none;
+}
+
+.btn-danger:hover {
+  background: linear-gradient(135deg, #EF4444, #B91C1C) !important;
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Common Button Styling (used by Logout) */
+.btn {
+  border-radius: 10px !important;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 8px 18px;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* Search Card */
+.search-card {
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, #f8fafc, #ffffff);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+/* Row layout */
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+/* Search Inputs */
+.search-input {
+  min-width: 180px;
+  flex: 1;
+  border-radius: 10px !important;
+  border: 1px solid #cbd5e1;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.search-input::placeholder {
+  color: #64748b;
+}
+
+/* Hover */
+.search-input:hover {
+  background: #ffffff;
+  border-color: #0F3C73;
+  box-shadow: 0 2px 8px rgba(15, 60, 115, 0.15);
+  transform: translateY(-1px);
+}
+
+/* Focus */
+.search-input:focus {
+  background: #ffffff;
+  border-color: #0F3C73;
+  box-shadow: 0 0 0 3px rgba(15, 60, 115, 0.25);
+}
+
+/* Refresh Button */
+.refresh-btn {
+  border-radius: 12px !important;
+  padding: 8px 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.3s ease;
+}
+
+/* Hover */
+.refresh-btn:hover {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+/* 📱 MOBILE RESPONSIVE */
+@media (max-width: 768px) {
+  .search-row {
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex: 100%;
+    min-width: 100%;
+  }
+
+  .refresh-btn {
+    width: 100%;
+    margin-top: 6px;
+  }
+}
+
+/* Stylish checkboxes */
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+  accent-color: #0F3C73;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+input[type="checkbox"]:hover {
+  transform: scale(1.3);
+  box-shadow: 0 0 8px rgba(15, 60, 115, 0.5);
+}
+
+tr.checked-row td {
+  background-color: #d1fae5 !important;
+  /* green */
+  transition: background-color 0.3s ease;
+}
+
+td,
+th {
+  vertical-align: middle !important;
+}
+
+#savedTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  background: linear-gradient(180deg, #f8fafc, #e5edf6);
+  color: #0F3C73 !important;
+
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  vertical-align: middle;
+
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.view-report-link {
+  text-decoration: none;
+  /* normal me underline nahi */
+  color: #0b71ee;
+  /* color adjust kar sakte ho */
+  position: relative;
+  font-weight: 600;
+  /* capital letters */
+}
+
+.view-report-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  background-color: #10B981;
+  /* underline color */
+  transition: width 0.3s ease;
+  /* smooth animation */
+}
+
+.view-report-link:hover::after {
+  width: 100%;
+  /* hover par underline full width */
+}
+
+/* Material Modal Table */
+.material-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: linear-gradient(180deg, #f8fafc, #e5edf6);
+  color: #0F3C73;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.material-table tbody td {
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.material-table tbody tr {
+  transition: all .25s ease;
+}
+
+/* Qty pill */
+.material-table tbody td:nth-child(3) {
+  text-align: center;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+/* Unit pill */
+.material-table tbody td:nth-child(4) {
+  text-align: center;
+  font-weight: 700;
+  color: #166534;
+}
+
+/* Remark softer */
+.material-table tbody td:nth-child(5) {
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+/* Modal animation feel */
+.modal-content {
+  animation: popIn .25s ease;
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(.95);
+    opacity: 0
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1
+  }
+}
+
+/* Material Modal Width Control */
+.custom-material-modal {
+  max-width: 900px;
+  /* 👈 PERFECT ERP WIDTH */
+}
+
+/* Large screens pe thoda sa aur wide */
+@media (min-width: 1400px) {
+  .custom-material-modal {
+    max-width: 1000px;
+  }
+}
+
+/* Mobile pe full width feel */
+@media (max-width: 576px) {
+  .custom-material-modal {
+    max-width: 95%;
+    margin: auto;
+  }
+}
