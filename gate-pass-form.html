@@ -95,7 +95,7 @@
           <div class="col-12 col-md-2">
             <div class="input-group">
               <span class="input-group-text">👤</span>
-              <input type="text" class="form-control" id="receivedBy" placeholder="Received By">
+              <input type="text" class="form-control capitalize-text" id="receivedBy" placeholder="Received By">
             </div>
           </div>
 
@@ -127,7 +127,16 @@
     <div class="row mt-3">
       <h6 class="ms-2">Item Details</h6>
       <div class="table-responsive mt-1">
-        <table class="table table-bordered table-striped" id="itemsTable">
+        <table class="table table-bordered table-striped table-layout-fixed" id="itemsTable">
+          <colgroup>
+            <col style="width:3%"> <!-- S.N -->
+            <col style="width:40%"> <!-- Item Description (BADA) -->
+            <col style="width:10%"> <!-- Qty (CHHOTA) -->
+            <col style="width:10%"> <!-- UOM -->
+            <col style="width:20%"> <!-- Remark -->
+            <col style="width:5%"> <!-- Action -->
+          </colgroup>
+
           <thead>
             <tr>
               <th>S.N</th>
@@ -141,14 +150,22 @@
           <tbody>
             <tr>
               <td class="sn">1</td>
-              <td><input type="text" class="form-control desc capitalize-dash" placeholder="Item Description"></td>
-              <td><input type="number" class="form-control qty" placeholder="Qty"></td>
+
+              <td>
+                <input type="text" class="form-control desc item-search capitalize-dash"
+                  placeholder="SAP Code / Item Name" list="itemList" autocomplete="off">
+              </td>
+
+              <td><input type="number" class="form-control qty" min="0.01" step="0.01" placeholder="Qty"></td>
               <td>
                 <select class="form-select uom">
-                  <option value="Nos">Nos</option>
-                  <option value="Kg">Kg</option>
-                  <option value="Pair">Pair</option>
-                  <option value="Kg">Box</option>
+                  <option value="EA">EA</option>
+                  <option value="KG">KG</option>
+                  <option value="PAIR">PAIR</option>
+                  <option value="LTR">LTR</option>
+                  <option value="MTR">MTR</option>
+                  <option value="BOX">BOX</option>
+                  <option value="ROL">ROL</option>
                 </select>
               </td>
               <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
@@ -156,6 +173,7 @@
             </tr>
           </tbody>
         </table>
+        <datalist id="itemList"></datalist>
       </div>
     </div>
 
@@ -284,15 +302,26 @@
       const tbody = document.querySelector("#itemsTable tbody");
       const row = document.createElement("tr");
       row.innerHTML = `
-    <td class="sn"></td>
-    <td><input type="text" class="form-control desc capitalize-dash" placeholder="Item Description"></td>
-    <td><input type="number" class="form-control qty" placeholder="Qty"></td>
+  <td class="sn"></td>
+
+  <td>
+    <input type="text"
+      class="form-control desc item-search capitalize-dash"
+      placeholder="SAP Code / Item Name"
+      list="itemList"
+      autocomplete="off">
+  </td>
+    <td><input type="number" class="form-control qty" min="0.01"
+  step="0.01" placeholder="Qty"></td>
     <td>
                 <select class="form-select uom">
-                  <option value="Nos">Nos</option>
-                  <option value="Pcs">Pcs</option>
-                  <option value="Pair">Pair</option>
-                  <option value="Kg">Kg</option>
+                  <option value="EA">EA</option>
+                  <option value="KG">KG</option>
+                  <option value="PAIR">PAIR</option>
+                  <option value="LTR">LTR</option>
+                  <option value="MTR">MTR</option>
+                  <option value="BOX">BOX</option>
+                  <option value="ROL">ROL</option>
                 </select>
     </td>
     <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
@@ -497,20 +526,39 @@
       tbody.innerHTML = `
     <tr>
       <td class="sn">1</td>
-      <td><input type="text" class="form-control desc capitalize-dash" placeholder="Item Description"></td>
-    <td><input type="number" class="form-control qty" placeholder="Qty"></td>
-    <td>
-                <select class="form-select uom">
-                  <option value="Nos">Nos</option>
-                  <option value="Kg">Kg</option>
-                  <option value="Pair">Pair</option>
-                  <option value="Pair">Box</option>
-                </select>
-              </td>
-    <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
-      <td><button class="btn btn-danger btn-sm btn-custom deleteRow">Delete</button></td>
-    </tr>`;
+
+      <td>
+        <input type="text"
+          class="form-control desc item-search capitalize-dash"
+          placeholder="SAP Code / Item Name"
+          list="itemList"
+          autocomplete="off">
+      </td>
+
+      <td><input type="number" class="form-control qty" min="0.01"
+  step="0.01" placeholder="Qty"></td>
+
+      <td>
+        <select class="form-select uom">
+                  <option value="EA">EA</option>
+                  <option value="KG">KG</option>
+                  <option value="PAIR">PAIR</option>
+                  <option value="LTR">LTR</option>
+                  <option value="MTR">MTR</option>
+                  <option value="BOX">BOX</option>
+                  <option value="ROL">ROL</option>
+        </select>
+      </td>
+
+      <td><input type="text" class="form-control remark capitalize-text" placeholder="Remark"></td>
+
+      <td>
+        <button class="btn btn-danger btn-sm btn-custom deleteRow">Delete</button>
+      </td>
+    </tr>
+  `;
     }
+
     function refreshSavedTable() {
       fetch(API_URL + "?fetch=true")
         .then(res => res.text())
@@ -568,21 +616,16 @@
           });
       }
     });
-
-
-
     document.addEventListener("input", function (e) {
       if (e.target.classList.contains("capitalize-dash")) {
-        let value = e.target.value;
-
-        value = value
-          .toLowerCase()
-          .replace(/[\s-]+/g, "-")      // space ya dash → single dash
-          .replace(/\b\w/g, char => char.toUpperCase());
-
-        e.target.value = value;
+        e.target.value = e.target.value
+          .toUpperCase()          // PURE CAPITAL
+          .replace(/\s+/g, "-")   // SPACE → DASH
+          .replace(/-+/g, "-");   // multiple dash → single dash
       }
     });
+
+
     function updateApprovalColor(select) {
       const row = select.closest("tr");
       const approvedByCell = row.querySelectorAll("td")[11]; // Approved By column
@@ -684,7 +727,7 @@
           .then(() => {
             showToast("Saved Successfully!", "success");
             e.target.innerText = "Save";
-                        e.target.disabled = false;
+            e.target.disabled = false;
           })
           .catch(() => {
             showToast("Update Failed!", "danger");
@@ -732,9 +775,49 @@
       toast.show();
     }
 
+    const ITEM_API_URL = "https://script.google.com/macros/s/AKfycbyyRE6plC8iBtNqxrGogtgWQtAbZeID0QunRZTwaA3dtzuUNjZhq7mAqqz6KovrBtDMgQ/exec";
+    let itemMaster = [];
+
+    // Fetch item master once
+    fetch(ITEM_API_URL + "?action=getItems")
+      .then(res => res.json())
+      .then(data => itemMaster = data);
+
+    // Live typing search
+    document.addEventListener("input", function (e) {
+      if (!e.target.classList.contains("item-search")) return;
+
+      const val = e.target.value.toLowerCase();
+      const datalist = document.getElementById("itemList");
+      datalist.innerHTML = "";
+
+      if (val.length < 2) return;
+
+      itemMaster
+        .filter(item =>
+          item.sap.toLowerCase().includes(val) ||
+          item.name.toLowerCase().includes(val)
+        )
+        .slice(0, 10)
+        .forEach(item => {
+          const opt = document.createElement("option");
+          opt.value = item.name; // ✅ select karte hi name aayega
+          opt.label = item.sap;  // SAP visible rahe
+          datalist.appendChild(opt);
+        });
+    });
+
+    fetch(ITEM_API_URL + "?action=getItems")
+      .then(res => res.json())
+      .then(data => {
+        itemMaster = data;
+        console.log("Item Master Loaded:", itemMaster.length);
+      })
+      .catch(() => {
+        showToast("Item master not loaded. Manual entry allowed.", "warning");
+      });
+
   </script>
 </body>
 
 </html>
-
-
