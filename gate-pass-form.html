@@ -669,7 +669,7 @@
         }
 
         e.target.innerText = "Saving...";
-
+        e.target.disabled = true;
         fetch(API_URL, {
           method: "POST",
           mode: "no-cors",
@@ -684,6 +684,7 @@
           .then(() => {
             showToast("Saved Successfully!", "success");
             e.target.innerText = "Save";
+                        e.target.disabled = false;
           })
           .catch(() => {
             showToast("Update Failed!", "danger");
@@ -735,4 +736,5 @@
 </body>
 
 </html>
+
 
