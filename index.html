@@ -736,8 +736,8 @@ $('fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;co
 })();
 
 /* ---------- live GPS ---------- */
-const CALKEY="storeMapGpsCal",CALDEF=null; // calibration ke baad JSON yahan paste kar sakte ho, sab phones par chalega
-let CAL=ld(CALKEY)||CALDEF,LIVE=null,GW=null,LS=null,cp1=null;
+const CALKEY="storeMapGpsCal",CALDEF={"o":{"la":29.0418572,"lo":79.6874784},"A":[8.762463623472245,0.8430179926293735],"B":[135,20]}; // calibration ke baad JSON yahan paste kar sakte ho, sab phones par chalega
+let CAL=ld(CALKEY)||CALDEF,LIVE=null,GW=null,LS=null,cp1=null,TARGET=null,LT=0,RT=0,ARAF=0;
 const cz=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],
  cdv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},
  g2m=(la,lo,o)=>[(lo-o.lo)*111320*Math.cos(o.la*Math.PI/180),-(la-o.la)*110540];
@@ -745,23 +745,32 @@ const gpsToMap=(la,lo)=>{const a=cz(CAL.A,g2m(la,lo,CAL.o));return{x:a[0]+CAL.B[
 
 (function(){const _r=render;render=function(){_r.apply(this,arguments);drawLive()}})();
 function drawLive(){if(!LIVE||mode!=='nav')return;
- const g=el('g',{id:'lv',style:`transform:translate(${LIVE.x}px,${LIVE.y}px);transition:transform 1s linear;pointer-events:none`}),r=(PR||10)*.9;
+ const g=el('g',{id:'lv',transform:`translate(${LIVE.x} ${LIVE.y})`,style:'pointer-events:none'}),r=(PR||10)*.9;
  el('circle',{r:r*2,fill:'#2563eb','fill-opacity':.22},g);
  el('circle',{r:r,fill:'#2563eb',stroke:'#fff','stroke-width':3},g)}
 
-function liveFix(p){if(!CAL)return;const first=!LIVE;
- LIVE=gpsToMap(p.coords.latitude,p.coords.longitude);
- if(first&&mode==='nav'){nav(true);return}
- const g=$('lv');if(g)g.style.transform=`translate(${LIVE.x}px,${LIVE.y}px)`;else drawLive();
- if(!TG)return;
- const s=snapW(WALK,LIVE.x,LIVE.y);if(LS&&LS.x===s.x&&LS.y===s.y)return;LS=s;
- PTS=route(s,TG.sp);const pa=$('path');
- if(PTS&&pa)pa.setAttribute('d','M'+PTS.map(q=>q.join(' ')).join(' L')+' L'+TG.pp[0]+' '+TG.pp[1])}
+function liveFix(p){if(!CAL)return;
+ TARGET=gpsToMap(p.coords.latitude,p.coords.longitude);
+ if(!LIVE){LIVE={x:TARGET.x,y:TARGET.y};if(mode==='nav')nav(true)}}
+
+function reroute(){if(!TG||!LIVE)return;
+ const s=snapW(WALK,LIVE.x,LIVE.y);PTS=route(s,TG.sp);const pa=$('path');
+ if(PTS&&pa)pa.setAttribute('d','M'+LIVE.x+' '+LIVE.y+' L'+PTS.map(q=>q.join(' ')).join(' L')+' L'+TG.pp[0]+' '+TG.pp[1])}
+
+function liveLoop(n){if(GW==null)return;
+ const dt=Math.min(100,n-(LT||n));LT=n;
+ if(LIVE&&TARGET){const k=1-Math.exp(-dt/600);
+  LIVE.x+=(TARGET.x-LIVE.x)*k;LIVE.y+=(TARGET.y-LIVE.y)*k;
+  const g=$('lv');if(g)g.setAttribute('transform',`translate(${LIVE.x} ${LIVE.y})`);
+  if(TG&&n-RT>700&&(!LS||Math.hypot(LIVE.x-LS.px,LIVE.y-LS.py)>15)){RT=n;LS={px:LIVE.x,py:LIVE.y};reroute()}}
+ ARAF=requestAnimationFrame(liveLoop)}
+
 function liveOn(){if(!navigator.geolocation)return alert('Is phone me GPS support nahi hai');
  if(!CAL)return alert('Pehle Edit map me GPS Calibration karo');
  GW=navigator.geolocation.watchPosition(liveFix,e=>{if(e.code===1){liveOff();alert('Location permission do')}},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ LT=0;RT=0;LS=null;ARAF=requestAnimationFrame(liveLoop);
  $('gp').classList.add('on')}
-function liveOff(){if(GW!=null)navigator.geolocation.clearWatch(GW);GW=null;LIVE=null;LS=null;$('gp').classList.remove('on');if(mode==='nav')nav(true)}
+function liveOff(){if(GW!=null)navigator.geolocation.clearWatch(GW);cancelAnimationFrame(ARAF);GW=null;LIVE=null;TARGET=null;LS=null;$('gp').classList.remove('on');if(mode==='nav')nav(true)}
 $('gp').onclick=()=>GW==null?liveOn():liveOff();
 
 /* calibration */
