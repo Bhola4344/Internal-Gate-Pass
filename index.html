@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Print</title>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--text:#111827;--muted:#6b7280;--accent:#2563eb;--ok:#15803d;--err:#b91c1c;--line:#e5e7eb}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#3b82f6;--ok:#4ade80;--err:#f87171;--line:#334155}}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:520px;margin:0 auto;padding:18px}
+  h1{font-size:22px;margin:6px 0 14px}
+  .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0002}
+  .muted{color:var(--muted);font-size:14px}
+  input[type=file],input[type=number]{width:100%;padding:12px;margin:8px 0;font-size:16px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px}
+  button{width:100%;padding:14px;font-size:17px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+  button:disabled{opacity:.5}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--err);margin-right:6px}
+  .dot.on{background:var(--ok)}
+  .log div{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .ok{color:var(--ok)}.err{color:var(--err)}
+  #qr{display:flex;justify-content:center;margin:12px 0;background:#fff;padding:10px;border-radius:10px;width:fit-content;margin-inline:auto}
+  #link{word-break:break-all;font-size:13px}
+  #printArea{display:none}
+  @page{margin:8mm}
+  @media print{
+    body>*:not(#printArea){display:none!important}
+    body{background:#fff;padding:0;max-width:none}
+    #printArea{display:block!important}
+    #printArea .pg{page-break-after:always;text-align:center}
+    #printArea .pg:last-child{page-break-after:auto}
+    #printArea img{max-width:100%;max-height:277mm}
+    #printArea pre{white-space:pre-wrap;font:12pt monospace;color:#000;text-align:left}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<h1>🖨️ Auto Print</h1>
+
+<!-- ========== PC MODE (receiver) ========== -->
+<div id="pc" style="display:none">
+  <div class="card">
+    <div><span class="dot" id="pcDot"></span><b id="pcStatus">Connect ho raha hai...</b></div>
+    <p class="muted">Ye tab PC par khula rakho. Mobile se jo bhi file aayegi, yahan se print hogi.</p>
+    <div id="qr"></div>
+    <div class="muted">Mobile me ye link kholo (ya QR scan karo):</div>
+    <div id="link"></div>
+    <button style="margin-top:10px" onclick="copyLink()">Link copy karo</button>
+    <button style="margin-top:8px;background:#64748b" onclick="newCode()">Naya code banao</button>
+  </div>
+  <div class="card log" id="pcLog"><b>Print history</b></div>
+</div>
+
+<!-- ========== MOBILE MODE (sender) ========== -->
+<div id="mobile" style="display:none">
+  <div class="card">
+    <div><span class="dot" id="mDot"></span><b id="mStatus">PC se connect ho raha hai...</b></div>
+    <label class="muted">File (PDF / Image / Text)</label>
+    <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,image/*,application/pdf">
+    <label class="muted">Copies</label>
+    <input type="number" id="copies" value="1" min="1" max="50">
+    <button id="sendBtn" onclick="sendFiles()" disabled>Print karo</button>
+  </div>
+  <div class="card log" id="mLog"><b>Status</b></div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const room = params.get('room');
+const PREFIX = 'autoprint-';
+const $ = id => document.getElementById(id);
+const log = (el, cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; $(el).appendChild(d); return d; };
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+if (room) initMobile(room); else initPC();
+
+/* ---------------- PC ---------------- */
+function getCode(){
+  let c = null;
+  try { c = localStorage.getItem('ap_code'); } catch(e){}
+  if (!c) {
+    c = Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem('ap_code', c); } catch(e){}
+  }
+  return c;
+}
+function newCode(){
+  try { localStorage.removeItem('ap_code'); } catch(e){}
+  location.reload();
+}
+function copyLink(){ navigator.clipboard.writeText($('link').textContent).then(()=>alert('Copy ho gaya')); }
+
+let queue = [], busy = false;
+
+function initPC(){
+  $('pc').style.display = 'block';
+  const code = getCode();
+  const url = location.origin + location.pathname + '?room=' + code;
+  $('link').textContent = url;
+  new QRCode($('qr'), { text: url, width: 180, height: 180 });
+
+  let peer;
+  function start(){
+    peer = new Peer(PREFIX + code);
+    peer.on('open', () => { $('pcDot').classList.add('on'); $('pcStatus').textContent = 'Ready — print ke liye taiyaar'; });
+    peer.on('disconnected', () => { $('pcDot').classList.remove('on'); $('pcStatus').textContent = 'Reconnect ho raha hai...'; peer.reconnect(); });
+    peer.on('error', e => {
+      $('pcDot').classList.remove('on');
+      if (e.type === 'unavailable-id') $('pcStatus').textContent = 'Ye code kisi aur tab me khula hai. Purana tab band karo.';
+      else { $('pcStatus').textContent = 'Error: ' + e.type + ' (5 sec me retry)'; setTimeout(() => { try{peer.destroy()}catch(_){}; start(); }, 5000); }
+    });
+    peer.on('connection', conn => {
+      conn.on('data', d => {
+        if (!d || !d.data) return;
+        queue.push({ d, conn });
+        conn.send({ status: 'queued', name: d.name });
+        runQueue();
+      });
+    });
+  }
+  start();
+}
+
+async function runQueue(){
+  if (busy) return;
+  busy = true;
+  while (queue.length) {
+    const { d, conn } = queue.shift();
+    const row = log('pcLog', '', '⏳ ' + d.name + ' print ho rahi hai...');
+    try {
+      conn.send({ status: 'printing', name: d.name });
+      await printJob(d);
+      row.className = 'ok'; row.textContent = '✅ ' + d.name + ' × ' + d.copies + ' — ' + new Date().toLocaleTimeString();
+      conn.send({ status: 'done', name: d.name });
+    } catch (e) {
+      row.className = 'err'; row.textContent = '❌ ' + d.name + ' — ' + e.message;
+      try { conn.send({ status: 'error', name: d.name, message: e.message }); } catch(_){}
+    }
+  }
+  busy = false;
+}
+
+async function buildPages(d){
+  const pages = [];
+  const name = (d.name || '').toLowerCase();
+  const type = d.type || '';
+  if (type === 'application/pdf' || name.endsWith('.pdf')) {
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(d.data) }).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 2 });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      const img = new Image();
+      img.src = cv.toDataURL('image/jpeg', 0.92);
+      pages.push(img);
+    }
+  } else if (type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(name)) {
+    const img = new Image();
+    img.src = URL.createObjectURL(new Blob([d.data], { type: type || 'image/jpeg' }));
+    pages.push(img);
+  } else {
+    const pre = document.createElement('pre');
+    pre.textContent = new TextDecoder().decode(d.data);
+    pages.push(pre);
+  }
+  return pages;
+}
+
+async function printJob(d){
+  const pages = await buildPages(d);
+  const area = $('printArea');
+  area.innerHTML = '';
+  const copies = Math.max(1, Math.min(50, d.copies || 1));
+  for (let c = 0; c < copies; c++) {
+    for (const p of pages) {
+      const wrap = document.createElement('div');
+      wrap.className = 'pg';
+      wrap.appendChild(c === 0 ? p : p.cloneNode(true));
+      area.appendChild(wrap);
+    }
+  }
+  await Promise.all([...area.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  await new Promise(r => setTimeout(r, 300));
+  window.print();               // --kiosk-printing ke saath bina dialog ke print hoga
+  await new Promise(r => setTimeout(r, 1500));
+  area.innerHTML = '';
+}
+
+/* ---------------- MOBILE ---------------- */
+let mPeer, mConn;
+function initMobile(code){
+  $('mobile').style.display = 'block';
+  mPeer = new Peer();
+  mPeer.on('open', () => connectToPC(code));
+  mPeer.on('error', e => {
+    setM(false, e.type === 'peer-unavailable' ? 'PC online nahi hai. PC wala page kholo.' : 'Error: ' + e.type);
+    if (e.type === 'peer-unavailable') setTimeout(() => connectToPC(code), 4000);
+  });
+}
+function connectToPC(code){
+  mConn = mPeer.connect(PREFIX + code, { reliable: true });
+  mConn.on('open', () => setM(true, 'PC se connected ✔'));
+  mConn.on('close', () => { setM(false, 'Connection toota, dobara try...'); setTimeout(() => connectToPC(code), 3000); });
+  mConn.on('data', m => {
+    if (!m || !m.status) return;
+    const msg = { queued: '📥 PC par mil gayi', printing: '🖨️ Print ho rahi hai', done: '✅ Print ho gayi', error: '❌ Fail: ' + (m.message || '') }[m.status];
+    log('mLog', m.status === 'done' ? 'ok' : m.status === 'error' ? 'err' : '', msg + ' — ' + m.name);
+  });
+}
+function setM(on, txt){
+  $('mDot').classList.toggle('on', on);
+  $('mStatus').textContent = txt;
+  $('sendBtn').disabled = !on;
+}
+async function sendFiles(){
+  const files = $('file').files;
+  if (!files.length) { alert('Pehle file chuno'); return; }
+  const copies = parseInt($('copies').value) || 1;
+  for (const f of files) {
+    const data = await f.arrayBuffer();
+    mConn.send({ name: f.name, type: f.type, copies, data });
+    log('mLog', '', '⬆️ ' + f.name + ' bheji');
+  }
+  $('file').value = '';
+}
+</script>
+</body>
+</html>
