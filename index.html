@@ -143,7 +143,7 @@ button:disabled{opacity:.6;cursor:default}
 
 <main class="container">
   <div id="itemMasterBanner" class="banner"><span>Item master load nahi hua. Aap manually item likh sakte hain.</span><button type="button" class="reset-btn" onclick="loadItemMaster()">Retry</button></div>
-  <div id="loadedNote" class="note"><span>Ye slip pehle se save hai. Badlav karke Submit karoge to wahi slip update hogi.</span><button type="button" class="ghost" onclick="resetForm()">Nayi slip</button></div>
+  <div id="loadedNote" class="note"><span id="noteTxt">Ye slip pehle se save hai. Badlav karke Submit karoge to wahi slip update hogi.</span><button type="button" class="ghost" onclick="resetForm()">Nayi slip</button></div>
 
   <section class="card">
     <div class="top-row">
@@ -180,7 +180,7 @@ const ITEM_CACHE_KEY="balajiItemMasterCache_v1",FORM_STATE_KEY="balajiTransferFo
 const STATION="DESK1";               /* mobile aur system dono isi station se jude hain */
 const LOCS=["N001","N004","N007"],BIG_ROWS=8,POLL_MS=3000;
 const TR_RE=/^TR-\d{6}-[A-Z0-9]{4}$/;
-let itemMaster=[],currentId="",activeInput=null,scanner=null,lastTs=null;
+let itemMaster=[],currentId="",activeInput=null,scanner=null,lastTs=null,selfPush={id:"",until:0};
 const $=id=>document.getElementById(id);
 const tbody=document.querySelector("#itemTable tbody"),sug=$("sug");
 
@@ -194,7 +194,13 @@ function showLoader(){$("loader").style.display="flex";$("loader").style.opacity
 function hideLoader(){$("loader").style.opacity=0;setTimeout(()=>$("loader").style.display="none",400)}
 function formatDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:esc(s)}
 function newId(){const d=new Date(),p=n=>String(n).padStart(2,"0");return"TR-"+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}
-function setCurrentId(id){currentId=id||"";$("loadedNote").classList.toggle("show",!!currentId)}
+const NOTE_SAVED="Ye slip save ho chuki hai. Badlav karke Submit karoge to wahi slip update hogi.";
+function setCurrentId(id,msg){
+  currentId=id||"";
+  const text=msg||(currentId?NOTE_SAVED:"");
+  $("noteTxt").textContent=text;
+  $("loadedNote").classList.toggle("show",!!text);
+}
 function setConn(on){const c=$("conn");c.classList.toggle("on",on);$("connTxt").textContent=on?"Connected":"Offline"}
 
 /* ---------- item master ---------- */
@@ -359,7 +365,7 @@ function fillForm(s){
   const dm=/^\d{4}-\d{2}-\d{2}/.exec(s.transferDate||"");
   $("transferDate").value=dm?dm[0]:new Date().toISOString().slice(0,10);
   const r=document.querySelector('input[name=printType][value="'+(s.printType||"both")+'"]');if(r)r.checked=true;
-  tbody.innerHTML="";setCurrentId(s.id);
+  tbody.innerHTML="";setCurrentId(s.id,s.note);
   if(s.items&&s.items.length)s.items.forEach(i=>addRow(i.item,i.qty,i.from,i.to));else addRow();
   dupCheck();saveState();
 }
@@ -382,9 +388,17 @@ async function loadTransfer(id,fromRemote,pushIt){
     const r=await fetch(SHEET_URL+"?action=getTransfer&id="+encodeURIComponent(id)),d=await r.json();
     if(!d.ok)throw new Error(d.error||"Not found");
     const t=d.transfer;
-    fillForm({id:t.id,personName:t.person,fromLocation:t.from,toLocation:t.to,transferDate:t.date,printType:t.printType,items:t.items});
-    showToast(fromRemote?"Mobile se slip aayi":"Slip load ho gayi","success");
-    if(pushIt)fetch(SHEET_URL+"?action=pushScan&station="+STATION+"&id="+encodeURIComponent(t.id)).catch(()=>{});
+    /* From aur To exchange: purani slip ka To ab From hai, From ab To.
+       Ye NAYI slip hai (id khaali), isliye purani slip overwrite nahi hogi. */
+    const swapped=(t.items||[]).map(i=>({item:i.item,qty:i.qty,from:i.to,to:i.from}));
+    fillForm({id:"",note:"Slip scan hui: From aur To ulte kar diye gaye hain. Submit karoge to nayi slip banegi.",
+      personName:t.person,fromLocation:t.to,toLocation:t.from,
+      transferDate:new Date().toISOString().slice(0,10),printType:t.printType,items:swapped});
+    showToast(fromRemote?"Mobile se slip aayi (From/To badle)":"Slip load hui (From/To badle)","success");
+    if(pushIt){
+      selfPush={id:t.id,until:Date.now()+POLL_MS*3+3000};
+      fetch(SHEET_URL+"?action=pushScan&station="+STATION+"&id="+encodeURIComponent(t.id)).catch(()=>{});
+    }
   }catch(e){showToast("Ye slip nahi mili. Barcode dobara scan karo.")}
   finally{hideLoader()}
 }
@@ -432,7 +446,11 @@ async function poll(){
     if(!d.ok)throw 0;
     setConn(true);
     if(lastTs===null){lastTs=d.ts||0;return}
-    if(d.ts>lastTs){lastTs=d.ts;if(d.id&&d.id!==currentId)loadTransfer(d.id,true,false)}
+    if(d.ts>lastTs){
+      lastTs=d.ts;
+      const mine=d.id===selfPush.id&&Date.now()<selfPush.until;   /* jo is device ne khud scan kiya, dobara load nahi */
+      if(d.id&&!mine)loadTransfer(d.id,true,false);
+    }
   }catch(e){setConn(false)}
 }
 setInterval(poll,POLL_MS);
