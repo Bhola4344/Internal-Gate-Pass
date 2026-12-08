@@ -1,236 +1,458 @@
-<!doctype html>
-<html lang="hi">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auto Print</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internal Transfer &amp; Gate Pass</title>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-  :root{--bg:#f4f5f7;--card:#fff;--text:#111827;--muted:#6b7280;--accent:#2563eb;--ok:#15803d;--err:#b91c1c;--line:#e5e7eb}
-  @media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#3b82f6;--ok:#4ade80;--err:#f87171;--line:#334155}}
-  *{box-sizing:border-box}
-  body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:520px;margin:0 auto;padding:18px}
-  h1{font-size:22px;margin:6px 0 14px}
-  .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0002}
-  .muted{color:var(--muted);font-size:14px}
-  input[type=file],input[type=number]{width:100%;padding:12px;margin:8px 0;font-size:16px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px}
-  button{width:100%;padding:14px;font-size:17px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
-  button:disabled{opacity:.5}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--err);margin-right:6px}
-  .dot.on{background:var(--ok)}
-  .log div{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
-  .ok{color:var(--ok)}.err{color:var(--err)}
-  #qr{display:flex;justify-content:center;margin:12px 0;background:#fff;padding:10px;border-radius:10px;width:fit-content;margin-inline:auto}
-  #link{word-break:break-all;font-size:13px}
-  #printArea{display:none}
-  @page{margin:8mm}
-  @media print{
-    body>*:not(#printArea){display:none!important}
-    body{background:#fff;padding:0;max-width:none}
-    #printArea{display:block!important}
-    #printArea .pg{page-break-after:always;text-align:center}
-    #printArea .pg:last-child{page-break-after:auto}
-    #printArea img{max-width:100%;max-height:277mm}
-    #printArea pre{white-space:pre-wrap;font:12pt monospace;color:#000;text-align:left}
-  }
+:root{--brand:#1976d2;--dark:#0d47a1;--green:#2e7d32;--red:#c62828;--orange:#f57c00;--border:#dadfe6;--soft:#f4f8fd}
+*{box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#dfe9f3,#fff);margin:0;color:#1c2733}
+.container{max-width:1000px;margin:20px auto;background:#fff;padding:18px 22px;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,.12)}
+h2{text-align:center;margin:0;letter-spacing:1px;font-size:20px}
+h3{text-align:center;margin:4px 0;color:var(--brand)}
+.address{text-align:center;font-size:12px;color:#5a6675}
+label{font-weight:bold;font-size:13px}.req{color:var(--red)}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;margin-top:4px;font-size:15px}
+input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 4px rgba(25,118,210,.4);outline:none}
+.input-error{border-color:var(--red)!important;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+input[type=text]{text-transform:uppercase}
+.top-row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:12px;margin-top:14px}
+.scanbar{display:flex;gap:8px;margin-top:14px;align-items:flex-end}
+.scanbar .grow{flex:1}
+.cfg{margin-top:10px;background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px}
+.cfg summary{cursor:pointer;font-weight:bold;color:var(--dark)}
+.cfg .r{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px}
+.cfg label{font-weight:normal;display:flex;gap:6px;align-items:center}
+.cfg input[type=checkbox]{width:18px;height:18px;margin:0}
+.cfg input[type=text]{width:110px;padding:6px;margin:0}
+.idbadge{display:none;margin-top:12px;background:#e8f5e9;border:1px solid #a5d6a7;color:#1b5e20;padding:8px 12px;border-radius:8px;font-size:13px;justify-content:space-between;gap:8px;align-items:center}
+.idbadge.show{display:flex}
+.banner{display:none;margin-top:12px;padding:10px 14px;border-radius:8px;background:#fdecea;border:1px solid #f5c2c0;color:#7a1f1a;font-size:13px;justify-content:space-between;gap:10px;align-items:center}
+.banner.show{display:flex}
+.table-wrapper{margin-top:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ddd;padding:8px;text-align:left}
+th{background:var(--brand);color:#fff}
+tr.item-row:hover{background:var(--soft)}
+tr.row-duplicate{background:#fff6e0}
+button{padding:10px 16px;border:none;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+button:disabled{opacity:.6}
+.add-btn{background:var(--green);color:#fff}.delete-btn{background:var(--red);color:#fff;padding:8px 12px}
+.reset-btn{background:var(--orange);color:#fff}.submit-btn{background:var(--brand);color:#fff}
+.scan-btn{background:#6a1b9a;color:#fff}.edit-btn{background:var(--brand);color:#fff;padding:8px 12px}.edit-btn.save-mode{background:var(--green)}
+.row-actions{display:flex;gap:6px;justify-content:center}
+.loc-edit-row{display:flex;gap:4px}.loc-edit-row select{font-size:12px;padding:5px;margin:0}
+.sn-cell{text-align:center;font-weight:bold}.qty-input{text-align:right}
+.action-row{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.radio-inline{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.radio-inline label{display:flex;gap:6px;align-items:center;font-weight:normal}
+.radio-inline input{width:16px;height:16px;margin:0}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+#sug{position:fixed;background:#fff;border:1px solid var(--border);max-height:220px;overflow-y:auto;z-index:100000;border-radius:10px;display:none;box-shadow:0 14px 30px rgba(20,40,70,.18)}
+#sug.open{display:block}
+.si{padding:10px;cursor:pointer;font-size:13px;text-transform:none;display:flex;gap:10px;border-bottom:1px solid #f0f3f7}
+.si b{color:var(--dark);font-size:12px;flex-shrink:0}.si mark{background:#fff1a8}
+.si:hover,.si.active{background:#e3f2fd}.se{padding:10px;font-size:13px;color:#888}
+#toasts{position:fixed;top:14px;right:14px;z-index:100001;display:flex;flex-direction:column;gap:8px;max-width:320px}
+.toast{background:#c62828;color:#fff;padding:11px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;transition:.25s}
+.toast.show{opacity:1}.toast-success{background:#2e7d32}.toast-info{background:#1976d2}
+#loader{position:fixed;inset:0;background:rgba(255,255,255,.92);display:none;justify-content:center;align-items:center;z-index:99999;transition:.4s;flex-direction:column;gap:14px;font-weight:bold;color:var(--brand)}
+.spinner{width:60px;height:60px;border:7px solid #dbefff;border-top-color:#007BFF;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#scanOv{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100002;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;color:#fff}
+#scanOv.show{display:flex}#reader{width:100%;max-width:420px;background:#000}
+@media(max-width:700px){
+ body{background:#eef3f9}
+ .container{margin:0;border-radius:0;padding:12px 12px 90px;box-shadow:none}
+ .top-row{grid-template-columns:1fr 1fr}.top-row>div:first-child,.top-row>div:last-child{grid-column:1/-1}
+ thead{display:none}table,tbody{display:block}
+ .table-wrapper{overflow:visible}
+ tr.item-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
+ tr.row-duplicate{background:#fff6e0}
+ td{display:block;border:none;padding:0}
+ td.sn-cell{grid-column:1/-1;text-align:left;color:var(--brand)}
+ td.sn-cell::before{content:"Item #"}
+ td:nth-child(2){grid-column:1/-1}
+ td.loc-cell{grid-column:1/-1;text-align:left!important;font-size:13px!important}
+ .radio-inline{flex-direction:column;gap:8px;width:100%}
+ .action-row{position:fixed;left:0;right:0;bottom:0;background:#fff;margin:0;padding:8px 10px;box-shadow:0 -4px 14px rgba(0,0,0,.15);z-index:50;flex-direction:column;align-items:stretch;gap:6px}
+ .radio-inline{flex-direction:row;font-size:12px;gap:10px}
+ .btn-group button{flex:1;padding:12px 6px}
+ #toasts{left:12px;right:12px;max-width:none}
+}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<h1>🖨️ Auto Print</h1>
+<div id="toasts"></div>
+<div id="sug" role="listbox"></div>
+<div id="loader"><div class="spinner"></div>LOADING...</div>
+<div id="scanOv"><div>Barcode ko camera ke saamne rakho</div><div id="reader"></div><button class="reset-btn" onclick="stopScan()">✖ Close</button></div>
 
-<!-- ========== PC MODE (receiver) ========== -->
-<div id="pc" style="display:none">
-  <div class="card">
-    <div><span class="dot" id="pcDot"></span><b id="pcStatus">Connect ho raha hai...</b></div>
-    <p class="muted">Ye tab PC par khula rakho. Mobile se jo bhi file aayegi, yahan se print hogi.</p>
-    <div id="qr"></div>
-    <div class="muted">Mobile me ye link kholo (ya QR scan karo):</div>
-    <div id="link"></div>
-    <button style="margin-top:10px" onclick="copyLink()">Link copy karo</button>
-    <button style="margin-top:8px;background:#64748b" onclick="newCode()">Naya code banao</button>
+<div class="container">
+<h2>BALAJI ACTION BUILDWELL PVT. LTD.</h2>
+<div class="address">C-34 &amp; 34A, Phase III, Eldeco Sidcul Industrial Park, Sitarganj, Udham Singh Nagar.</div>
+<h3>Internal Transfer and Gate Pass</h3>
+
+<div id="itemMasterBanner" class="banner"><span>Item master load nahi hua. Aap manually item likh sakte hain.</span><button type="button" class="reset-btn" onclick="loadItemMaster()">Retry</button></div>
+
+<div class="scanbar">
+  <div class="grow"><label for="scanInput">Scan / Transfer ID</label><input type="text" id="scanInput" placeholder="USB scanner se scan karo ya ID likho" autocomplete="off"></div>
+  <button type="button" class="scan-btn" onclick="startScan()">📷 Scan</button>
+</div>
+<details class="cfg">
+  <summary>⚙ Scanner Settings (Mobile ↔ System)</summary>
+  <div class="r">
+    <label>Station code <input type="text" id="station" value="DESK1" maxlength="12"></label>
+    <label><input type="checkbox" id="pushScan"> Scan hote hi system ko bhejo (Mobile par ON)</label>
+    <label><input type="checkbox" id="liveRecv"> Live receive (System par ON)</label>
   </div>
-  <div class="card log" id="pcLog"><b>Print history</b></div>
+</details>
+<div id="idBadge" class="idbadge"><span>Loaded: <b id="idText"></b> — qty badal kar Submit karoge to isi ID par update hoga</span><button type="button" class="reset-btn" onclick="resetForm()">New</button></div>
+
+<div class="top-row">
+  <div><label for="personName">Person Name</label><input type="text" id="personName" placeholder="Enter Name" style="text-transform:capitalize" autocomplete="off"></div>
+  <div><label for="fromLocation">From<span class="req">*</span></label><select id="fromLocation"><option>Select</option><option>N001</option><option>N004</option><option>N007</option></select></div>
+  <div><label for="toLocation">To<span class="req">*</span></label><select id="toLocation"><option>Select</option><option>N001</option><option>N004</option><option>N007</option></select></div>
+  <div><label for="transferDate">Date<span class="req">*</span></label><input type="date" id="transferDate"></div>
 </div>
 
-<!-- ========== MOBILE MODE (sender) ========== -->
-<div id="mobile" style="display:none">
-  <div class="card">
-    <div><span class="dot" id="mDot"></span><b id="mStatus">PC se connect ho raha hai...</b></div>
-    <label class="muted">File (PDF / Image / Text)</label>
-    <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,image/*,application/pdf">
-    <label class="muted">Copies</label>
-    <input type="number" id="copies" value="1" min="1" max="50">
-    <button id="sendBtn" onclick="sendFiles()" disabled>Print karo</button>
-  </div>
-  <div class="card log" id="mLog"><b>Status</b></div>
-</div>
+<div class="table-wrapper"><table id="itemTable"><thead><tr>
+<th style="width:45px;text-align:center">S.N</th><th>Item Description</th><th style="width:90px;text-align:right">Qty</th><th style="width:150px;text-align:center">Location</th><th style="width:95px">Actions</th>
+</tr></thead><tbody></tbody></table></div>
 
-<div id="printArea"></div>
+<div class="action-row">
+  <div class="radio-inline">
+    <label><input type="radio" name="printType" value="both" checked> Transfer + Gate Pass</label>
+    <label><input type="radio" name="printType" value="transfer"> Only Transfer</label>
+    <label><input type="radio" name="printType" value="gatepass"> Only Gate Pass</label>
+  </div>
+  <div class="btn-group">
+    <button type="button" class="scan-btn" onclick="startScan()" style="display:none" id="mScan">📷</button>
+    <button type="button" class="add-btn" onclick="addRow()">+ Row</button>
+    <button type="button" class="reset-btn" onclick="resetForm()">Reset</button>
+    <button type="button" class="submit-btn" id="submitBtn" onclick="submitForm()">Submit</button>
+  </div>
+</div>
+</div>
 
 <script>
-const params = new URLSearchParams(location.search);
-const room = params.get('room');
-const PREFIX = 'autoprint-';
-const $ = id => document.getElementById(id);
-const log = (el, cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; $(el).appendChild(d); return d; };
+const SHEET_URL="https://script.google.com/macros/s/AKfycbxHer5I7gUOiVf_TitYgPxIe7Hx8kcB1-RjI0MscJD-hAcRPuAHpDqdowg8eLYrymvl/exec";
+const ITEM_CACHE_KEY="balajiItemMasterCache_v1",FORM_STATE_KEY="balajiTransferFormState_v2",CFG_KEY="balajiScanCfg_v1";
+const LOCS=["N001","N004","N007"],BIG_ROWS=8;
+let itemMaster=[],currentId="",activeInput=null,scanner=null,lastTs=null,pollTimer=null;
+const $=id=>document.getElementById(id);
+const tbody=document.querySelector("#itemTable tbody"),sug=$("sug");
+if(window.matchMedia("(max-width:700px)").matches)$("mScan").style.display="inline-flex";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+/* ---------- helpers ---------- */
+function normalizeSapCode(v){const d=String(v).replace(/\D/g,"");if(!d)return"";if(d.length<10)return d.slice(0,2)+"0".repeat(10-d.length)+d.slice(2);if(d.length>10)return d.slice(0,2)+d.slice(-8);return d}
+function parseItemValue(v){v=(v||"").trim();if(v.includes("-")){const p=v.split("-");return{sap:p[0].trim(),desc:p.slice(1).join("-").trim()}}return{sap:"",desc:v}}
+function showToast(m,t){const c=$("toasts"),e=document.createElement("div");e.className="toast toast-"+(t||"error");e.textContent=m;c.appendChild(e);requestAnimationFrame(()=>e.classList.add("show"));setTimeout(()=>{e.classList.remove("show");setTimeout(()=>e.remove(),300)},3800)}
+function focusAndFlag(el,m){el.classList.add("input-error");const c=()=>el.classList.remove("input-error");el.addEventListener("input",c,{once:true});el.addEventListener("change",c,{once:true});el.focus();el.scrollIntoView({behavior:"smooth",block:"center"});showToast(m)}
+function showLoader(){$("loader").style.display="flex";$("loader").style.opacity=1}
+function hideLoader(){$("loader").style.opacity=0;setTimeout(()=>$("loader").style.display="none",400)}
+function formatDate(s){const d=new Date(s);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+function newId(){const d=new Date(),p=n=>String(n).padStart(2,"0");return"TR-"+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}
+function setCurrentId(id){currentId=id||"";$("idBadge").classList.toggle("show",!!currentId);$("idText").textContent=currentId}
 
-if (room) initMobile(room); else initPC();
+/* ---------- item master ---------- */
+function loadCached(){try{const p=JSON.parse(localStorage.getItem(ITEM_CACHE_KEY));return p&&Array.isArray(p.items)?p.items:null}catch(e){return null}}
+async function loadItemMaster(){
+  $("itemMasterBanner").classList.remove("show");
+  const c=loadCached(),used=c&&c.length;
+  if(used)itemMaster=c;else showLoader();
+  try{
+    const r=await fetch(SHEET_URL+"?action=getItems");if(!r.ok)throw 0;
+    const d=await r.json();
+    itemMaster=d.map(i=>({sap:normalizeSapCode(String(i.sap)),description:String(i.name)}));
+    try{localStorage.setItem(ITEM_CACHE_KEY,JSON.stringify({items:itemMaster}))}catch(e){}
+  }catch(e){if(!used)$("itemMasterBanner").classList.add("show")}
+  finally{hideLoader()}
+}
 
-/* ---------------- PC ---------------- */
-function getCode(){
-  let c = null;
-  try { c = localStorage.getItem('ap_code'); } catch(e){}
-  if (!c) {
-    c = Math.random().toString(36).slice(2, 10);
-    try { localStorage.setItem('ap_code', c); } catch(e){}
+/* ---------- rows ---------- */
+function addRow(item,qty,from,to){
+  const row=document.createElement("tr");row.className="item-row";
+  row.innerHTML=`<td class="sn-cell">${tbody.rows.length+1}</td>
+  <td><input type="text" class="item-input" placeholder="SAP code ya item naam" autocomplete="off"></td>
+  <td><input type="number" class="qty-input" min="1" step="1" inputmode="numeric" placeholder="Qty"></td>
+  <td class="loc-cell" style="text-align:center;font-size:12px;color:var(--dark);font-weight:bold">—</td>
+  <td><div class="row-actions"><button type="button" class="edit-btn" onclick="toggleEdit(this)">✎</button><button type="button" class="delete-btn" onclick="deleteRow(this)">X</button></div></td>`;
+  tbody.appendChild(row);
+  if(item!==undefined)row.querySelector(".item-input").value=item;
+  if(qty!==undefined)row.querySelector(".qty-input").value=qty;
+  if(from!==undefined&&to!==undefined){row.dataset.from=from;row.dataset.to=to;row.dataset.locked="1"}
+  badge(row);
+  if(item===undefined)row.querySelector(".item-input").focus();
+  saveState();
+}
+function lockRow(row){if(row.dataset.locked==="1")return;row.dataset.from=$("fromLocation").value;row.dataset.to=$("toLocation").value;row.dataset.locked="1";badge(row)}
+function badge(row){
+  if(row.dataset.editing==="1")return;
+  const c=row.querySelector(".loc-cell");
+  if(row.dataset.locked==="1")c.textContent=row.dataset.from+" → "+row.dataset.to;
+  else{const f=$("fromLocation").value,t=$("toLocation").value;c.textContent=(f==="Select"||t==="Select")?"—":f+" → "+t}
+}
+function badgesAll(){tbody.querySelectorAll("tr").forEach(r=>{if(r.dataset.locked!=="1")badge(r)})}
+const locOpts=s=>'<option value="Select">Select</option>'+LOCS.map(l=>`<option${l===s?" selected":""}>${l}</option>`).join("");
+function toggleEdit(btn){
+  const row=btn.closest("tr");
+  if(row.dataset.editing!=="1"){
+    const f=row.dataset.locked==="1"?row.dataset.from:$("fromLocation").value,t=row.dataset.locked==="1"?row.dataset.to:$("toLocation").value;
+    row.querySelector(".loc-cell").innerHTML=`<div class="loc-edit-row"><select class="ef">${locOpts(f)}</select><select class="et">${locOpts(t)}</select></div>`;
+    row.dataset.editing="1";btn.textContent="✔";btn.classList.add("save-mode");return;
   }
-  return c;
+  const f=row.querySelector(".ef").value,t=row.querySelector(".et").value;
+  if(f==="Select"||t==="Select")return showToast("From aur To dono select karo");
+  if(f===t)return showToast("From aur To same nahi ho sakte");
+  row.dataset.from=f;row.dataset.to=t;row.dataset.locked="1";row.dataset.editing="0";
+  badge(row);dupCheck();saveState();btn.textContent="✎";btn.classList.remove("save-mode");
 }
-function newCode(){
-  try { localStorage.removeItem('ap_code'); } catch(e){}
-  location.reload();
-}
-function copyLink(){ navigator.clipboard.writeText($('link').textContent).then(()=>alert('Copy ho gaya')); }
-
-let queue = [], busy = false;
-
-function initPC(){
-  $('pc').style.display = 'block';
-  const code = getCode();
-  const url = location.origin + location.pathname + '?room=' + code;
-  $('link').textContent = url;
-  new QRCode($('qr'), { text: url, width: 180, height: 180 });
-
-  let peer;
-  function start(){
-    peer = new Peer(PREFIX + code);
-    peer.on('open', () => { $('pcDot').classList.add('on'); $('pcStatus').textContent = 'Ready — print ke liye taiyaar'; });
-    peer.on('disconnected', () => { $('pcDot').classList.remove('on'); $('pcStatus').textContent = 'Reconnect ho raha hai...'; peer.reconnect(); });
-    peer.on('error', e => {
-      $('pcDot').classList.remove('on');
-      if (e.type === 'unavailable-id') $('pcStatus').textContent = 'Ye code kisi aur tab me khula hai. Purana tab band karo.';
-      else { $('pcStatus').textContent = 'Error: ' + e.type + ' (5 sec me retry)'; setTimeout(() => { try{peer.destroy()}catch(_){}; start(); }, 5000); }
-    });
-    peer.on('connection', conn => {
-      conn.on('data', d => {
-        if (!d || !d.data) return;
-        queue.push({ d, conn });
-        conn.send({ status: 'queued', name: d.name });
-        runQueue();
-      });
-    });
-  }
-  start();
+function deleteRow(btn){btn.closest("tr").remove();tbody.querySelectorAll("tr").forEach((r,i)=>r.cells[0].innerText=i+1);dupCheck();saveState()}
+function dupCheck(){
+  const rows=[...tbody.querySelectorAll("tr")],seen={};
+  const key=r=>{const p=parseItemValue(r.querySelector(".item-input").value),b=(p.sap||p.desc).toLowerCase();return b?b+"|"+(r.dataset.from||"")+"|"+(r.dataset.to||""):""};
+  rows.forEach(r=>{const k=key(r);if(k)seen[k]=(seen[k]||0)+1});
+  rows.forEach(r=>{const k=key(r);r.classList.toggle("row-duplicate",!!k&&seen[k]>1)});
 }
 
-async function runQueue(){
-  if (busy) return;
-  busy = true;
-  while (queue.length) {
-    const { d, conn } = queue.shift();
-    const row = log('pcLog', '', '⏳ ' + d.name + ' print ho rahi hai...');
-    try {
-      conn.send({ status: 'printing', name: d.name });
-      await printJob(d);
-      row.className = 'ok'; row.textContent = '✅ ' + d.name + ' × ' + d.copies + ' — ' + new Date().toLocaleTimeString();
-      conn.send({ status: 'done', name: d.name });
-    } catch (e) {
-      row.className = 'err'; row.textContent = '❌ ' + d.name + ' — ' + e.message;
-      try { conn.send({ status: 'error', name: d.name, message: e.message }); } catch(_){}
-    }
-  }
-  busy = false;
+/* ---------- suggestions ---------- */
+tbody.addEventListener("input",e=>{
+  if(e.target.classList.contains("item-input"))onItemInput(e.target);
+  if(e.target.classList.contains("item-input")||e.target.classList.contains("qty-input"))saveState();
+});
+tbody.addEventListener("keydown",e=>{if(e.target.classList.contains("item-input"))onKey(e)});
+tbody.addEventListener("focusin",e=>{if(e.target.classList.contains("item-input")&&e.target.value.trim())onItemInput(e.target)});
+tbody.addEventListener("focusout",e=>{
+  if(!e.target.classList.contains("item-input"))return;
+  const v=e.target.value.trim();
+  if(v&&!v.includes("-")&&/^\d+$/.test(v)){const n=normalizeSapCode(v),m=itemMaster.find(i=>i.sap===n);e.target.value=m?m.sap+" - "+m.description:n}
+  setTimeout(dupCheck,50);
+});
+function onItemInput(inp){
+  const row=inp.closest("tr");
+  if(row.dataset.locked!=="1"&&inp.value.trim()){lockRow(row);saveState()}
+  const q=inp.value.toLowerCase().trim();
+  if(!q)return closeSug();
+  if(!itemMaster.length)return renderSug(inp,[],"Item master load nahi hua — manually likho.");
+  const nq=/^\d+$/.test(q)?normalizeSapCode(q).toLowerCase():null;
+  const f=itemMaster.filter(i=>i.sap.toLowerCase().includes(q)||(nq&&i.sap.toLowerCase().includes(nq))||i.description.toLowerCase().includes(q)).slice(0,50);
+  renderSug(inp,f,f.length?null:"Koi item nahi mila.",nq||q);
 }
-
-async function buildPages(d){
-  const pages = [];
-  const name = (d.name || '').toLowerCase();
-  const type = d.type || '';
-  if (type === 'application/pdf' || name.endsWith('.pdf')) {
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(d.data) }).promise;
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const vp = page.getViewport({ scale: 2 });
-      const cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height;
-      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      const img = new Image();
-      img.src = cv.toDataURL('image/jpeg', 0.92);
-      pages.push(img);
-    }
-  } else if (type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(name)) {
-    const img = new Image();
-    img.src = URL.createObjectURL(new Blob([d.data], { type: type || 'image/jpeg' }));
-    pages.push(img);
-  } else {
-    const pre = document.createElement('pre');
-    pre.textContent = new TextDecoder().decode(d.data);
-    pages.push(pre);
-  }
-  return pages;
-}
-
-async function printJob(d){
-  const pages = await buildPages(d);
-  const area = $('printArea');
-  area.innerHTML = '';
-  const copies = Math.max(1, Math.min(50, d.copies || 1));
-  for (let c = 0; c < copies; c++) {
-    for (const p of pages) {
-      const wrap = document.createElement('div');
-      wrap.className = 'pg';
-      wrap.appendChild(c === 0 ? p : p.cloneNode(true));
-      area.appendChild(wrap);
-    }
-  }
-  await Promise.all([...area.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
-  await new Promise(r => setTimeout(r, 300));
-  window.print();               // --kiosk-printing ke saath bina dialog ke print hoga
-  await new Promise(r => setTimeout(r, 1500));
-  area.innerHTML = '';
-}
-
-/* ---------------- MOBILE ---------------- */
-let mPeer, mConn;
-function initMobile(code){
-  $('mobile').style.display = 'block';
-  mPeer = new Peer();
-  mPeer.on('open', () => connectToPC(code));
-  mPeer.on('error', e => {
-    setM(false, e.type === 'peer-unavailable' ? 'PC online nahi hai. PC wala page kholo.' : 'Error: ' + e.type);
-    if (e.type === 'peer-unavailable') setTimeout(() => connectToPC(code), 4000);
+const hl=(t,q)=>{if(!q)return t;const i=t.toLowerCase().indexOf(q);return i<0?t:t.slice(0,i)+"<mark>"+t.slice(i,i+q.length)+"</mark>"+t.slice(i+q.length)};
+function renderSug(inp,items,empty,q){
+  activeInput=inp;sug.innerHTML="";
+  if(!items.length){sug.innerHTML='<div class="se">'+empty+"</div>"}
+  else items.forEach(it=>{
+    const d=document.createElement("div");d.className="si";
+    d.innerHTML="<b>"+hl(it.sap,q)+"</b><span>"+hl(it.description,q)+"</span>";
+    d.addEventListener("mousedown",e=>{e.preventDefault();pick(inp,it)});
+    sug.appendChild(d);
   });
+  placeSug(inp);sug.classList.add("open");
 }
-function connectToPC(code){
-  mConn = mPeer.connect(PREFIX + code, { reliable: true });
-  mConn.on('open', () => setM(true, 'PC se connected ✔'));
-  mConn.on('close', () => { setM(false, 'Connection toota, dobara try...'); setTimeout(() => connectToPC(code), 3000); });
-  mConn.on('data', m => {
-    if (!m || !m.status) return;
-    const msg = { queued: '📥 PC par mil gayi', printing: '🖨️ Print ho rahi hai', done: '✅ Print ho gayi', error: '❌ Fail: ' + (m.message || '') }[m.status];
-    log('mLog', m.status === 'done' ? 'ok' : m.status === 'error' ? 'err' : '', msg + ' — ' + m.name);
-  });
+function pick(inp,it){
+  inp.value=it.sap+" - "+it.description;closeSug();
+  const row=inp.closest("tr");lockRow(row);dupCheck();saveState();row.querySelector(".qty-input").focus();
 }
-function setM(on, txt){
-  $('mDot').classList.toggle('on', on);
-  $('mStatus').textContent = txt;
-  $('sendBtn').disabled = !on;
+function placeSug(inp){
+  const r=inp.getBoundingClientRect(),h=Math.min(220,sug.scrollHeight||220);
+  sug.style.width=r.width+"px";sug.style.left=r.left+"px";
+  sug.style.top=((innerHeight-r.bottom<h&&r.top>h)?r.top-h-4:r.bottom+4)+"px";
 }
-async function sendFiles(){
-  const files = $('file').files;
-  if (!files.length) { alert('Pehle file chuno'); return; }
-  const copies = parseInt($('copies').value) || 1;
-  for (const f of files) {
-    const data = await f.arrayBuffer();
-    mConn.send({ name: f.name, type: f.type, copies, data });
-    log('mLog', '', '⬆️ ' + f.name + ' bheji');
+function closeSug(){sug.classList.remove("open");activeInput=null}
+function onKey(e){
+  const items=[...sug.querySelectorAll(".si")];
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();if(!items.length)return;
+    let i=items.findIndex(x=>x.classList.contains("active"));items.forEach(x=>x.classList.remove("active"));
+    i+=e.key==="ArrowDown"?1:-1;if(i<0)i=items.length-1;if(i>=items.length)i=0;
+    items[i].classList.add("active");items[i].scrollIntoView({block:"nearest"});
+  }else if(e.key==="Enter"){const a=sug.querySelector(".si.active");if(a){e.preventDefault();a.dispatchEvent(new MouseEvent("mousedown",{bubbles:true}))}}
+  else if(e.key==="Escape")closeSug();
+}
+addEventListener("scroll",()=>{if(activeInput)placeSug(activeInput)},true);
+addEventListener("resize",()=>{if(activeInput)closeSug()});
+document.addEventListener("mousedown",e=>{if(activeInput&&!e.target.closest(".item-input")&&!e.target.closest("#sug"))closeSug()});
+
+/* ---------- state (auto-save) ---------- */
+function collect(){
+  return[...tbody.querySelectorAll("tr")].map(r=>({item:r.querySelector(".item-input").value,qty:r.querySelector(".qty-input").value,from:r.dataset.locked==="1"?r.dataset.from:undefined,to:r.dataset.locked==="1"?r.dataset.to:undefined}));
+}
+function saveState(){
+  try{localStorage.setItem(FORM_STATE_KEY,JSON.stringify({id:currentId,personName:$("personName").value,fromLocation:$("fromLocation").value,toLocation:$("toLocation").value,transferDate:$("transferDate").value,printType:document.querySelector('input[name=printType]:checked').value,items:collect()}))}catch(e){}
+}
+function fillForm(s){
+  $("personName").value=s.personName||"";$("fromLocation").value=s.fromLocation||"Select";$("toLocation").value=s.toLocation||"Select";
+  $("transferDate").value=s.transferDate||new Date().toISOString().slice(0,10);
+  const r=document.querySelector('input[name=printType][value="'+(s.printType||"both")+'"]');if(r)r.checked=true;
+  tbody.innerHTML="";setCurrentId(s.id);
+  if(s.items&&s.items.length)s.items.forEach(i=>addRow(i.item,i.qty,i.from,i.to));else addRow();
+  dupCheck();saveState();
+}
+function loadState(){
+  let s=null;try{s=JSON.parse(localStorage.getItem(FORM_STATE_KEY))}catch(e){}
+  if(!s){$("transferDate").valueAsDate=new Date();addRow();return}
+  fillForm(s);
+}
+["personName","transferDate"].forEach(i=>$(i).addEventListener("input",saveState));
+["fromLocation","toLocation"].forEach(i=>$(i).addEventListener("change",()=>{badgesAll();saveState()}));
+document.querySelectorAll("input[name=printType]").forEach(r=>r.addEventListener("change",saveState));
+
+/* ---------- scanner / sheet sync ---------- */
+function cfg(){return{station:$("station").value.trim().toUpperCase()||"DESK1",push:$("pushScan").checked,live:$("liveRecv").checked}}
+function saveCfg(){try{localStorage.setItem(CFG_KEY,JSON.stringify({station:$("station").value,push:$("pushScan").checked,live:$("liveRecv").checked}))}catch(e){}setupPoll()}
+(function(){try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c){$("station").value=c.station||"DESK1";$("pushScan").checked=!!c.push;$("liveRecv").checked=!!c.live}}catch(e){}})();
+["station","pushScan","liveRecv"].forEach(i=>$(i).addEventListener("change",saveCfg));
+
+async function loadTransfer(id,fromRemote){
+  id=String(id||"").trim().toUpperCase();if(!id)return;
+  showLoader();
+  try{
+    const r=await fetch(SHEET_URL+"?action=getTransfer&id="+encodeURIComponent(id)),d=await r.json();
+    if(!d.ok)throw new Error(d.error||"Not found");
+    const t=d.transfer;
+    fillForm({id:t.id,personName:t.person,fromLocation:t.from,toLocation:t.to,transferDate:t.date,printType:t.printType,items:t.items});
+    showToast((fromRemote?"Mobile se aaya: ":"Loaded: ")+t.id,"success");
+    if(!fromRemote&&cfg().push)fetch(SHEET_URL+"?action=pushScan&station="+encodeURIComponent(cfg().station)+"&id="+encodeURIComponent(t.id)).catch(()=>{});
+  }catch(e){showToast("Transfer nahi mila: "+id)}
+  finally{hideLoader()}
+}
+$("scanInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=e.target.value;e.target.value="";loadTransfer(v)}});
+
+function startScan(){
+  if(!window.Html5Qrcode)return showToast("Scanner library load nahi hui (internet check karo)");
+  $("scanOv").classList.add("show");
+  scanner=new Html5Qrcode("reader");
+  scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:280,height:120}},txt=>{stopScan();loadTransfer(txt)},()=>{})
+    .catch(()=>{stopScan();showToast("Camera permission do (HTTPS page par hi chalega)")});
+}
+function stopScan(){
+  $("scanOv").classList.remove("show");
+  if(scanner){const s=scanner;scanner=null;s.stop().then(()=>s.clear()).catch(()=>{})}
+}
+function setupPoll(){
+  clearInterval(pollTimer);lastTs=null;
+  if(!cfg().live)return;
+  pollTimer=setInterval(async()=>{
+    try{
+      const d=await(await fetch(SHEET_URL+"?action=pollScan&station="+encodeURIComponent(cfg().station))).json();
+      if(!d.ok)return;
+      if(lastTs===null){lastTs=d.ts||0;return}
+      if(d.ts>lastTs){lastTs=d.ts;loadTransfer(d.id,true)}
+    }catch(e){}
+  },3000);
+}
+
+async function saveTransfer(id,printType){
+  const items=[...tbody.querySelectorAll("tr")].map(r=>({item:r.querySelector(".item-input").value,qty:r.querySelector(".qty-input").value,from:r.dataset.from,to:r.dataset.to}));
+  const body={action:"saveTransfer",id,date:$("transferDate").value,person:$("personName").value,from:$("fromLocation").value,to:$("toLocation").value,printType,items};
+  try{
+    const d=await(await fetch(SHEET_URL,{method:"POST",body:JSON.stringify(body)})).json();
+    if(!d.ok)throw 0;showToast("Sheet me save ho gaya: "+id,"success");
+  }catch(e){showToast("Sheet me save nahi hua (print ho chuka hai)")}
+}
+
+/* ---------- submit ---------- */
+function submitForm(){
+  const pt=document.querySelector("input[name=printType]:checked").value,pn=$("personName"),rows=tbody.querySelectorAll("tr");
+  if(pt!=="transfer"&&!pn.value.trim())return focusAndFlag(pn,"Gate Pass ke liye Person Name daalo");
+  if(!rows.length)return showToast("Kam se kam ek item add karo");
+  for(let i=0;i<rows.length;i++){
+    const it=rows[i].querySelector(".item-input"),q=rows[i].querySelector(".qty-input"),f=rows[i].dataset.from,t=rows[i].dataset.to;
+    if(!it.value.trim())return focusAndFlag(it,"Row "+(i+1)+": Item Description daalo");
+    if(!q.value.trim()||Number(q.value)<=0)return focusAndFlag(q,"Row "+(i+1)+": sahi Qty daalo");
+    if(rows[i].dataset.locked!=="1"||!f||!t||f==="Select"||t==="Select")return focusAndFlag(it,"Row "+(i+1)+": upar From/To select karke item dobara likho (ya ✎ se location set karo)");
+    if(f===t)return focusAndFlag(it,"Row "+(i+1)+": From aur To same nahi ho sakte");
   }
-  $('file').value = '';
+  const btn=$("submitBtn");btn.disabled=true;btn.textContent="Processing...";
+  const id=currentId||newId();setCurrentId(id);saveState();
+  try{copyData();if(printTransfer(id,pt))saveTransfer(id,pt)}
+  finally{setTimeout(()=>{btn.disabled=false;btn.textContent="Submit"},600)}
 }
+function copyData(){
+  let t="";
+  tbody.querySelectorAll("tr").forEach(r=>{
+    const it=r.querySelector(".item-input").value,q=r.querySelector(".qty-input").value;
+    if(!it.trim()||!q.trim())return;
+    const p=parseItemValue(it);
+    t+=(p.sap||p.desc)+"\t"+q+"\t\t"+(r.dataset.from||"")+"\t\t\t\t\t\t\t1100"+"\t".repeat(17)+(r.dataset.to||"")+"\n";
+  });
+  if(navigator.clipboard&&t)navigator.clipboard.writeText(t).catch(()=>{});
+}
+
+/* ---------- print ---------- */
+function barcodeSvg(id){
+  try{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");JsBarcode(s,id,{format:"CODE128",height:34,width:1.4,fontSize:11,margin:0});return s.outerHTML}catch(e){return"<b>"+id+"</b>"}
+}
+function groupRows(){
+  const g={},o=[];
+  tbody.querySelectorAll("tr").forEach(r=>{const f=r.dataset.from||"N/A",t=r.dataset.to||"N/A",k=f+">"+t;if(!g[k]){g[k]={from:f,to:t,rows:[]};o.push(k)}g[k].rows.push(r)});
+  return o.map(k=>g[k]);
+}
+function tableRows(rows){
+  return rows.map((r,i)=>{const p=parseItemValue(r.querySelector(".item-input").value),q=r.querySelector(".qty-input").value;
+    return`<tr><td align=center>${i+1}</td><td align=center>${p.sap}</td><td align=center>${p.desc}</td><td align=center>${q}</td><td align=center>EA</td></tr>`}).join("");
+}
+const head=`<tr><th>S.N</th><th>SAP CODE</th><th>DESCRIPTION</th><th>REQUIRED QTY</th><th>UNIT</th></tr>`;
+const hdr=bc=>`<div style="float:right;text-align:center">${bc}</div><h2>BALAJI ACTION BUILDWELL PVT. LTD.</h2><div style="text-align:center;font-size:12px">C-34 &amp; 34A, Phase III, Eldeco Sidcul Industrial Park, Sitarganj, Udham Singh Nagar.</div>`;
+function transferHtml(f,t,date,rows,bc){
+  return`${hdr(bc)}<h3>INTERNAL TRANSFER</h3><p>( From : ${f} &rarr; To : ${t} )<span style="float:right">Date : ${formatDate(date)}</span></p><table>${head}${rows}</table><div class="signature"><div>Required By</div><div>Issued By</div><div>Received By</div></div>`;
+}
+function gatePassHtml(name,f,t,date,rows,bc){
+  const n=name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  return`${hdr(bc)}<div style="text-align:center"><h3>GATE PASS</h3>( From : ${f} &rarr; To : ${t} )</div><p style="line-height:1.8">Please Allow Mr. : <b>${n}</b><span style="float:right">Date : ${formatDate(date)}</span></p><table>${head}${rows}</table><div class="signature"><div>Prepared By</div><div>Approved By</div><div>Security</div></div>`;
+}
+function pagesFrom(h){
+  let out="",i=0,p=0;
+  while(i<h.length){
+    const c=p?"page next-page":"page",a=h[i];
+    if(a.big){out+=`<div class="${c}"><div class="half full-half">${a.html}</div></div>`;i++}
+    else{const b=h[i+1];
+      if(b&&!b.big){out+=`<div class="${c}"><div class="half">${a.html}</div><div class="half">${b.html}</div></div>`;i+=2}
+      else{out+=`<div class="${c}"><div class="half">${a.html}</div></div>`;i++}}
+    p++;
+  }
+  return out;
+}
+function printTransfer(id,pt){
+  const person=$("personName").value,date=$("transferDate").value,bc=barcodeSvg(id);
+  let halves=[];
+  groupRows().forEach(g=>{
+    const rows=tableRows(g.rows),big=g.rows.length>BIG_ROWS,w=html=>({html,big});
+    const T=w(transferHtml(g.from,g.to,date,rows,bc)),G=w(gatePassHtml(person,g.from,g.to,date,rows,bc));
+    halves=halves.concat(pt==="transfer"?[T]:pt==="gatepass"?[G,G]:[T,G,G]);
+  });
+  const win=window.open("","","width=900,height=650");
+  if(!win){showToast("Popup block hai — popups allow karo");return false}
+  win.document.write(`<html><head><title>${id}</title><style>
+@page{margin:8mm 10mm;size:A4}body{font-family:Arial;padding:5px}
+h2{text-align:center;margin-bottom:3px;font-weight:300;letter-spacing:.5px}h3{text-align:center;margin-bottom:3px;font-weight:500}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #000;padding:6px;font-size:13px}th{background:#eee}
+.signature{margin-top:40px;display:flex;justify-content:space-between}
+.page{display:flex;flex-direction:column;height:270mm}.half{height:50%;box-sizing:border-box}.half+.half{padding-top:10mm}
+.half.full-half{height:100%}.next-page{page-break-before:always}
+@media print{.half{break-inside:avoid}tr{break-inside:avoid}}
+</style></head><body>${pagesFrom(halves)}</body></html>`);
+  win.document.close();win.focus();
+  setTimeout(()=>win.print(),300);
+  return true;
+}
+
+function resetForm(){
+  setCurrentId("");
+  $("personName").value="";$("fromLocation").value="Select";$("toLocation").value="Select";$("transferDate").valueAsDate=new Date();
+  document.querySelectorAll(".input-error").forEach(e=>e.classList.remove("input-error"));
+  tbody.innerHTML="";addRow();
+  document.querySelector("input[name=printType][value=both]").checked=true;
+  saveState();showToast("Form reset","info");
+}
+
+loadItemMaster();loadState();setupPoll();
 </script>
 </body>
 </html>
