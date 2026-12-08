@@ -551,5 +551,78 @@ function resetForm(){
 
 loadItemMaster();loadState();poll();
 </script>
+<script>
+/* ===== Mobile Submit -> System par Print ===== */
+const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const PRINT_STATION=STATION+"_PRINT";
+
+if(IS_MOBILE){
+  $("submitBtn").textContent="Submit";
+  let sending=false;
+  /* mobile par print ki jagah save karke system ko bhejo */
+  printTransfer=function(id,pt){
+    if(!sending)sendToDesk(id,pt);
+    return false;
+  };
+  async function sendToDesk(id,pt){
+    sending=true;showLoader();
+    const body={action:"saveTransfer",id,date:$("transferDate").value,person:$("personName").value,
+      from:$("fromLocation").value,to:$("toLocation").value,printType:pt,items:collect()};
+    try{
+      const s=await(await fetch(SHEET_URL,{method:"POST",body:JSON.stringify(body)})).json();
+      if(!s.ok)throw 0;
+      const p=await(await fetch(SHEET_URL+"?action=pushScan&station="+PRINT_STATION+"&id="+encodeURIComponent(id)+"&_="+Date.now())).json();
+      if(!p.ok)throw 0;
+      resetForm();
+      showToast("System par print ke liye bhej diya","success");
+    }catch(e){
+      showToast("Nahi gaya. Internet check karke Submit dobara dabao");
+    }finally{sending=false;hideLoader()}
+  }
+}else{
+  let lastPrintTs=null,checking=false;
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;right:14px;bottom:14px;z-index:100003;display:flex;flex-direction:column;gap:8px";
+  document.body.appendChild(box);
+
+  async function pollPrint(){
+    if(checking)return;checking=true;
+    try{
+      const d=await(await fetch(SHEET_URL+"?action=pollScan&station="+PRINT_STATION+"&_="+Date.now(),{cache:"no-store"})).json();
+      if(d.ok){
+        if(lastPrintTs===null)lastPrintTs=d.ts||0;
+        else if(d.ts>lastPrintTs){
+          const r=await(await fetch(SHEET_URL+"?action=getTransfer&id="+encodeURIComponent(d.id)+"&_="+Date.now(),{cache:"no-store"})).json();
+          if(r.ok){lastPrintTs=d.ts;showPrintCard(r.transfer)}
+        }
+      }
+    }catch(e){}
+    checking=false;
+  }
+
+  function showPrintCard(t){
+    const c=document.createElement("div");
+    c.className="card";
+    c.style.cssText="margin:0;border:2px solid var(--brand);box-shadow:0 10px 30px rgba(0,0,0,.25)";
+    c.innerHTML="<b>Mobile se slip aayi</b><p>"+esc(t.id)+" | "+esc(t.person)+" | "+esc(t.from)+" → "+esc(t.to)+
+      '</p><div class="btn-group"><button class="submit-btn">🖨 Print karo</button><button class="reset-btn">Hatao</button></div>';
+    const [printBtn,closeBtn]=c.querySelectorAll("button");
+    closeBtn.onclick=()=>c.remove();
+    printBtn.onclick=()=>{
+      const unsaved=!currentId&&collect().some(i=>i.item.trim());
+      if(unsaved&&!confirm("System par adhoori entry hai, wo hat jayegi. Aage badhein?"))return;
+      let date=String(t.date||"");
+      if(date.includes("T"))date=new Date(date).toLocaleDateString("en-CA");
+      fillForm({id:t.id,personName:t.person,fromLocation:t.from,toLocation:t.to,transferDate:date,printType:t.printType,items:t.items});
+      copyData();
+      if(printTransfer(t.id,t.printType))c.remove();
+    };
+    box.appendChild(c);
+  }
+
+  setInterval(pollPrint,POLL_MS);
+  pollPrint();
+}
+</script>
 </body>
 </html>
