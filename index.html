@@ -382,8 +382,10 @@ async function loadTransfer(id,fromRemote,pushIt){
     const r=await fetch(SHEET_URL+"?action=getTransfer&id="+encodeURIComponent(id)+"&_="+Date.now(),{cache:"no-store"}),d=await r.json();
     if(!d.ok)throw new Error(d.error||"Not found");
     const t=d.transfer;
-    fillForm({id:t.id,personName:t.person,fromLocation:t.from,toLocation:t.to,transferDate:t.date,printType:t.printType,items:t.items});
-    showToast(fromRemote?"Mobile se slip aayi":"Slip load ho gayi","success");
+    /* scan karne wala store receiver hai: From/To ulta karo aur nayi slip banao (purani slip overwrite na ho) */
+    const sw=(t.items||[]).map(i=>({item:i.item,qty:i.qty,from:i.to,to:i.from}));
+    fillForm({id:"",personName:t.person,fromLocation:t.to,toLocation:t.from,transferDate:new Date().toISOString().slice(0,10),printType:t.printType,items:sw});
+    showToast(fromRemote?"Mobile se slip aayi (From/To ulta)":"Slip load ho gayi (From/To ulta)","success");
     if(pushIt){skipNext=t.id;fetch(SHEET_URL+"?action=pushScan&station="+STATION+"&id="+encodeURIComponent(t.id)).catch(()=>{})}
   }catch(e){showToast("Ye slip nahi mili. Barcode dobara scan karo.")}
   finally{hideLoader()}
